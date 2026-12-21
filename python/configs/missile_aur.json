@@ -1,0 +1,196 @@
+{
+  "line": "Tactical missile all-up-round (AUR) final assembly",
+  "description": "Fictional example. Fits missile / munitions primes. Low volume, long cycle times, sole-source propulsion. All numbers are placeholders.",
+  "hours_per_day": 16,
+  "days_per_month": 21,
+  "wip_cap": 20,
+  "target_per_month": 120,
+  "stations": {
+    "Guidance section build": {
+      "n": 3,
+      "t": [
+        600,
+        720,
+        960
+      ],
+      "manual": true,
+      "capex_k": 150,
+      "heads": 2
+    },
+    "Control section build": {
+      "n": 2,
+      "t": [
+        360,
+        420,
+        560
+      ],
+      "manual": true,
+      "capex_k": 120,
+      "heads": 2
+    },
+    "Propulsion receiving": {
+      "n": 1,
+      "t": [
+        60,
+        90,
+        120
+      ],
+      "capex_k": 50,
+      "heads": 1
+    },
+    "AUR assembly": {
+      "n": 2,
+      "t": [
+        480,
+        540,
+        720
+      ],
+      "manual": true,
+      "capex_k": 400,
+      "heads": 3
+    },
+    "System test": {
+      "n": 1,
+      "t": [
+        180,
+        240,
+        360
+      ],
+      "mtbf": 80,
+      "mttr": 4,
+      "yield": 0.92,
+      "on_fail": "Troubleshoot",
+      "capex_k": 900,
+      "heads": 2,
+      "fail_back_to": "AUR assembly"
+    },
+    "Troubleshoot": {
+      "n": 1,
+      "t": [
+        240,
+        480,
+        960
+      ],
+      "manual": true,
+      "capex_k": 100,
+      "heads": 1
+    },
+    "Paint + cure": {
+      "n": 1,
+      "batch": 4,
+      "t": [
+        300,
+        360,
+        420
+      ],
+      "capex_k": 600,
+      "heads": 1
+    },
+    "Final inspect + canister": {
+      "n": 1,
+      "t": [
+        120,
+        150,
+        200
+      ],
+      "manual": true,
+      "capex_k": 80,
+      "heads": 1
+    }
+  },
+  "routing": [
+    {
+      "parallel": [
+        [
+          "Guidance section build"
+        ],
+        [
+          "Control section build"
+        ],
+        [
+          "Propulsion receiving"
+        ]
+      ]
+    },
+    "AUR assembly",
+    "System test",
+    "Paint + cure",
+    "Final inspect + canister"
+  ],
+  "shortages": [
+    {
+      "name": "Sole-source propulsion deliveries late",
+      "mtbf_h": 120,
+      "dur_h": 24,
+      "blocks": [
+        "Propulsion receiving"
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "A. Baseline (2 shifts)",
+      "changes": {}
+    },
+    {
+      "name": "B. Add 3rd shift",
+      "changes": {
+        "hours_per_day": 24
+      }
+    },
+    {
+      "name": "C. B + 2nd system test stand",
+      "changes": {
+        "hours_per_day": 24,
+        "stations.System test.n": 2
+      }
+    },
+    {
+      "name": "D. C + 3rd AUR assembly bay",
+      "changes": {
+        "hours_per_day": 24,
+        "stations.System test.n": 2,
+        "stations.AUR assembly.n": 3
+      }
+    },
+    {
+      "name": "E. D + 4th guidance bench + 3rd control bench",
+      "changes": {
+        "hours_per_day": 24,
+        "stations.System test.n": 2,
+        "stations.AUR assembly.n": 3,
+        "stations.Guidance section build.n": 4,
+        "stations.Control section build.n": 3
+      }
+    },
+    {
+      "name": "F. E + qualify 2nd propulsion source",
+      "changes": {
+        "hours_per_day": 24,
+        "stations.System test.n": 2,
+        "stations.AUR assembly.n": 3,
+        "stations.Guidance section build.n": 4,
+        "stations.Control section build.n": 3,
+        "shortages.0.mtbf_h": 400
+      }
+    },
+    {
+      "name": "G. 3rd shift + 2nd test stand + 4th guidance bench",
+      "changes": {
+        "hours_per_day": 24,
+        "stations.System test.n": 2,
+        "stations.Guidance section build.n": 4
+      }
+    }
+  ],
+  "labor_k_per_head_month": 10,
+  "dual_source_k_per_month": 60,
+  "yield_k_per_point_month": 8,
+  "calendar": {
+    "shifts": 2,
+    "hours_per_shift": 8,
+    "planned_downtime_pct": 0,
+    "days_per_week": 4.85,
+    "absenteeism_pct": 3
+  }
+}

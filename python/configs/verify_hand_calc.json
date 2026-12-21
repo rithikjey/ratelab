@@ -1,0 +1,52 @@
+{
+  "line": "VERIFICATION: 3 stations, fixed times, no failures",
+  "description": "Hand calc: bottleneck = 12 min -> 16 h x 60 / 12 = 80/day x 21 days = 1,680/month. The model should match.",
+  "hours_per_day": 16,
+  "days_per_month": 21,
+  "wip_cap": 10,
+  "target_per_month": 1680,
+  "stations": {
+    "Station 1": {
+      "n": 1,
+      "t": [
+        10,
+        10,
+        10
+      ]
+    },
+    "Station 2": {
+      "n": 1,
+      "t": [
+        12,
+        12,
+        12
+      ]
+    },
+    "Station 3": {
+      "n": 1,
+      "t": [
+        8,
+        8,
+        8
+      ]
+    }
+  },
+  "routing": [
+    "Station 1",
+    "Station 2",
+    "Station 3"
+  ],
+  "scenarios": [
+    {
+      "name": "Fixed times",
+      "changes": {}
+    },
+    {
+      "name": "80% yield at Station 3, fails re-run Station 2. Hand calc: Station 2 load = 12 + 12 x (0.2/0.8) = 15 min -> 1,344/month",
+      "changes": {
+        "stations.Station 3.yield": 0.8,
+        "stations.Station 3.on_fail": "Station 2"
+      }
+    }
+  ]
+}

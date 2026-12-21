@@ -1,0 +1,193 @@
+{
+  "line": "Aerostructure fuselage panel subassembly",
+  "description": "Fictional example. Fits aircraft OEMs and aerostructure suppliers. Automation cell, sealant cure staging, NDI inspection with MRB rework. All numbers are placeholders.",
+  "hours_per_day": 16,
+  "days_per_month": 21,
+  "wip_cap": 40,
+  "target_per_month": 500,
+  "stations": {
+    "Skin trim + drill (CNC)": {
+      "n": 1,
+      "t": [
+        35,
+        40,
+        50
+      ],
+      "mtbf": 50,
+      "mttr": 2,
+      "capex_k": 1500,
+      "heads": 1
+    },
+    "Stringer/frame kitting": {
+      "n": 2,
+      "t": [
+        50,
+        60,
+        80
+      ],
+      "manual": true,
+      "capex_k": 20,
+      "heads": 1
+    },
+    "Robotic drill + fasten": {
+      "n": 1,
+      "t": [
+        45,
+        55,
+        70
+      ],
+      "mtbf": 30,
+      "mttr": 2,
+      "capex_k": 3000,
+      "heads": 1,
+      "move_min": 15,
+      "buffer": 4
+    },
+    "Sealant application": {
+      "n": 2,
+      "t": [
+        60,
+        75,
+        95
+      ],
+      "manual": true,
+      "capex_k": 30,
+      "heads": 1
+    },
+    "Sealant cure staging": {
+      "n": 2,
+      "batch": 8,
+      "t": [
+        480,
+        480,
+        540
+      ],
+      "capex_k": 200,
+      "heads": 0.25
+    },
+    "NDI inspection": {
+      "n": 1,
+      "t": [
+        30,
+        40,
+        55
+      ],
+      "yield": 0.9,
+      "on_fail": "MRB rework",
+      "capex_k": 250,
+      "heads": 1,
+      "move_min": 15,
+      "buffer": 4
+    },
+    "MRB rework": {
+      "n": 1,
+      "t": [
+        60,
+        120,
+        240
+      ],
+      "manual": true,
+      "capex_k": 20,
+      "heads": 1
+    },
+    "Final inspect + ship": {
+      "n": 1,
+      "t": [
+        25,
+        30,
+        40
+      ],
+      "manual": true,
+      "capex_k": 20,
+      "heads": 1
+    }
+  },
+  "routing": [
+    {
+      "parallel": [
+        [
+          "Skin trim + drill (CNC)"
+        ],
+        [
+          "Stringer/frame kitting"
+        ]
+      ]
+    },
+    "Robotic drill + fasten",
+    "Sealant application",
+    "Sealant cure staging",
+    "NDI inspection",
+    "Final inspect + ship"
+  ],
+  "shortages": [
+    {
+      "name": "Fastener shortage",
+      "mtbf_h": 60,
+      "dur_h": 6,
+      "blocks": [
+        "Robotic drill + fasten"
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "A. Baseline (2 shifts)",
+      "changes": {}
+    },
+    {
+      "name": "B. 2nd robotic cell",
+      "changes": {
+        "stations.Robotic drill + fasten.n": 2
+      }
+    },
+    {
+      "name": "C. B + 2nd NDI tech",
+      "changes": {
+        "stations.Robotic drill + fasten.n": 2,
+        "stations.NDI inspection.n": 2
+      }
+    },
+    {
+      "name": "D. C + TPM on CNC & robot (MTTR halved)",
+      "changes": {
+        "stations.Robotic drill + fasten.n": 2,
+        "stations.NDI inspection.n": 2,
+        "stations.Robotic drill + fasten.mttr": 1,
+        "stations.Skin trim + drill (CNC).mttr": 1
+      }
+    },
+    {
+      "name": "E. D + 3rd shift",
+      "changes": {
+        "stations.Robotic drill + fasten.n": 2,
+        "stations.NDI inspection.n": 2,
+        "stations.Robotic drill + fasten.mttr": 1,
+        "stations.Skin trim + drill (CNC).mttr": 1,
+        "hours_per_day": 24
+      }
+    },
+    {
+      "name": "F. Alt: 3rd shift only (no capex)",
+      "changes": {
+        "hours_per_day": 24
+      }
+    },
+    {
+      "name": "G. 2nd robotic cell + 3rd shift",
+      "changes": {
+        "stations.Robotic drill + fasten.n": 2,
+        "hours_per_day": 24
+      }
+    }
+  ],
+  "labor_k_per_head_month": 9,
+  "dual_source_k_per_month": 30,
+  "yield_k_per_point_month": 5,
+  "calendar": {
+    "shifts": 2,
+    "hours_per_shift": 8,
+    "planned_downtime_pct": 0,
+    "days_per_week": 4.85,
+    "absenteeism_pct": 3
+  }
+}

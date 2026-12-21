@@ -1,0 +1,115 @@
+{
+  "line": "YOUR LINE NAME",
+  "description": "What product, which company type it represents, and where your numbers come from.",
+  "hours_per_day": 16,
+  "days_per_month": 21,
+  "wip_cap": 30,
+  "target_per_month": 500,
+  "stations": {
+    "Subassembly A": {
+      "n": 2,
+      "t": [
+        50,
+        60,
+        80
+      ],
+      "manual": true
+    },
+    "Subassembly B": {
+      "n": 1,
+      "t": [
+        40,
+        45,
+        60
+      ],
+      "mtbf": 40,
+      "mttr": 2
+    },
+    "Batch process": {
+      "n": 1,
+      "batch": 6,
+      "t": [
+        200,
+        240,
+        260
+      ]
+    },
+    "Final assembly": {
+      "n": 2,
+      "t": [
+        70,
+        90,
+        120
+      ],
+      "manual": true
+    },
+    "Test": {
+      "n": 1,
+      "t": [
+        30,
+        40,
+        60
+      ],
+      "yield": 0.9,
+      "on_fail": "Rework"
+    },
+    "Rework": {
+      "n": 1,
+      "t": [
+        60,
+        90,
+        180
+      ],
+      "manual": true
+    }
+  },
+  "routing": [
+    {
+      "parallel": [
+        [
+          "Subassembly A"
+        ],
+        [
+          "Subassembly B",
+          "Batch process"
+        ]
+      ]
+    },
+    "Final assembly",
+    "Test"
+  ],
+  "shortages": [
+    {
+      "name": "Supplier X late",
+      "mtbf_h": 80,
+      "dur_h": 8,
+      "blocks": [
+        "Subassembly B"
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "A. Baseline",
+      "changes": {}
+    },
+    {
+      "name": "B. Add 3rd shift",
+      "changes": {
+        "hours_per_day": 24
+      }
+    },
+    {
+      "name": "C. Add a final assembly bay",
+      "changes": {
+        "stations.Final assembly.n": 3
+      }
+    },
+    {
+      "name": "D. Second source for supplier X",
+      "changes": {
+        "shortages.0.mtbf_h": 300
+      }
+    }
+  ]
+}
