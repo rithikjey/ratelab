@@ -1,0 +1,1591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RateLab ramp simulator</title>
+<meta name="claude:search" content="RateLab is an interactive production ramp simulator for aerospace and defense assembly lines. You change stations, shifts, test yield and sourcing, and it simulates months of production against a monthly rate plan to show output, takt time, the bottleneck, a station-by-month capacity plan and the cheapest plan to hit the target. Engineers can upload ERP routing exports, supplier on-time delivery, time studies and production actuals, processed in the browser. Dark, minimal dashboard like a factory digital twin or rate readiness tool.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0b0c;--p1:#121214;--p2:#19191c;--ln:rgba(255,255,255,.08);--ln2:rgba(255,255,255,.16);--ink:#ededee;--mut:#8e8e94;--dim:#5f5f66;--acc:#7cc7ff;--acc2:rgba(124,199,255,.16);--hot:#ff8b6b;--hot2:rgba(255,139,107,.14)}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:600;letter-spacing:-.03em;line-height:1.05;margin:0}
+h2{font-size:clamp(26px,3.2vw,36px)}h3{font-size:18px;letter-spacing:-.01em}
+p{margin:0}a{color:var(--acc)}.mut{color:var(--mut)}.num{font-variant-numeric:tabular-nums}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(4vw,16px)}
+.band{padding-block:clamp(40px,6vw,88px);border-top:1px solid var(--ln)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btn{height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--ln2);background:transparent;cursor:pointer;font-size:15px;white-space:nowrap}
+.btn:hover{background:var(--p2)}.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:500}.btn.pri:hover{background:#fff}
+.hd{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px 24px;align-items:end}@media(max-width:820px){.hd{grid-template-columns:1fr}}
+select{height:44px;width:100%;background:var(--p2);border:1px solid var(--ln2);border-radius:10px;padding:0 10px;font-size:15px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.lnk{background:none;border:0;color:var(--mut);text-decoration:underline;cursor:pointer;font-size:13px;padding:4px 0;min-height:32px}
+.ic{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.14em;flex:none}
+.hic{display:inline-grid;place-items:center;width:42px;height:42px;border-radius:12px;background:var(--acc2);color:var(--acc);font-size:21px;margin-bottom:14px}
+body:not(.eng) .eng-only{display:none!important}body.eng .simple-only{display:none!important}
+.scroll{overflow-x:auto}pre,code{font-family:"Geist Mono",ui-monospace,monospace}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-drone" viewBox="0 0 24 24"> <path d="M10 10h4v4h-4z" /> <path d="M10 10l-3.5 -3.5" /> <path d="M9.96 6a3.5 3.5 0 1 0 -3.96 3.96" /> <path d="M14 10l3.5 -3.5" /> <path d="M18 9.96a3.5 3.5 0 1 0 -3.96 -3.96" /> <path d="M14 14l3.5 3.5" /> <path d="M14.04 18a3.5 3.5 0 1 0 3.96 -3.96" /> <path d="M10 14l-3.5 3.5" /> <path d="M6 14.04a3.5 3.5 0 1 0 3.96 3.96" /></symbol><symbol id="i-rocket" viewBox="0 0 24 24"> <path d="M4 13a8 8 0 0 1 7 7a6 6 0 0 0 3 -5a9 9 0 0 0 6 -8a3 3 0 0 0 -3 -3a9 9 0 0 0 -8 6a6 6 0 0 0 -5 3" /> <path d="M7 14a6 6 0 0 0 -3 6a6 6 0 0 0 6 -3" /> <path d="M15 9m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /></symbol><symbol id="i-plane" viewBox="0 0 24 24"> <path d="M16 10h4a2 2 0 0 1 0 4h-4l-4 7h-3l2 -7h-4l-2 2h-3l2 -4l-2 -4h3l2 2h4l-2 -7h3z" /></symbol><symbol id="i-building-factory-2" viewBox="0 0 24 24"> <path d="M3 21h18" /> <path d="M5 21v-12l5 4v-4l5 4h4" /> <path d="M19 21v-8l-1.436 -9.574a.5 .5 0 0 0 -.495 -.426h-1.145a.5 .5 0 0 0 -.494 .418l-1.43 8.582" /> <path d="M9 17h1" /> <path d="M14 17h1" /></symbol><symbol id="i-cpu" viewBox="0 0 24 24"> <path d="M5 5m0 1a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1z" /> <path d="M9 9h6v6h-6z" /> <path d="M3 10h2" /> <path d="M3 14h2" /> <path d="M10 3v2" /> <path d="M14 3v2" /> <path d="M21 10h-2" /> <path d="M21 14h-2" /> <path d="M14 21v-2" /> <path d="M10 21v-2" /></symbol><symbol id="i-flame" viewBox="0 0 24 24"> <path d="M12 12c2 -2.96 0 -7 -1 -8c0 3.038 -1.773 4.741 -3 6c-1.226 1.26 -2 3.24 -2 5a6 6 0 1 0 12 0c0 -1.532 -1.056 -3.94 -2 -5c-1.786 3 -2.791 3 -4 2z" /></symbol><symbol id="i-circle-check" viewBox="0 0 24 24"> <path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" /> <path d="M9 12l2 2l4 -4" /></symbol><symbol id="i-package" viewBox="0 0 24 24"> <path d="M12 3l8 4.5l0 9l-8 4.5l-8 -4.5l0 -9l8 -4.5" /> <path d="M12 12l8 -4.5" /> <path d="M12 12l0 9" /> <path d="M12 12l-8 -4.5" /> <path d="M16 5.25l-8 4.5" /></symbol><symbol id="i-tool" viewBox="0 0 24 24"> <path d="M7 10h3v-3l-3.5 -3.5a6 6 0 0 1 8 8l6 6a2 2 0 0 1 -3 3l-6 -6a6 6 0 0 1 -8 -8l3.5 3.5" /></symbol><symbol id="i-robot" viewBox="0 0 24 24"> <path d="M6 4m0 2a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2z" /> <path d="M12 2v2" /> <path d="M9 12v9" /> <path d="M15 12v9" /> <path d="M5 16l4 -2" /> <path d="M15 14l4 2" /> <path d="M9 18h6" /> <path d="M10 8v.01" /> <path d="M14 8v.01" /></symbol><symbol id="i-stack-2" viewBox="0 0 24 24"> <path d="M12 4l-8 4l8 4l8 -4l-8 -4" /> <path d="M4 12l8 4l8 -4" /> <path d="M4 16l8 4l8 -4" /></symbol><symbol id="i-hammer" viewBox="0 0 24 24"> <path d="M11.414 10l-7.383 7.418a2.091 2.091 0 0 0 0 2.967a2.11 2.11 0 0 0 2.976 0l7.407 -7.385" /> <path d="M18.121 15.293l2.586 -2.586a1 1 0 0 0 0 -1.414l-7.586 -7.586a1 1 0 0 0 -1.414 0l-2.586 2.586a1 1 0 0 0 0 1.414l7.586 7.586a1 1 0 0 0 1.414 0z" /></symbol><symbol id="i-refresh" viewBox="0 0 24 24"> <path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4" /> <path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4" /></symbol><symbol id="i-truck-delivery" viewBox="0 0 24 24"> <path d="M7 17m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /> <path d="M17 17m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /> <path d="M5 17h-2v-4m-1 -8h11v12m-4 0h6m4 0h2v-6h-8m0 -5h5l3 5" /> <path d="M3 9l4 0" /></symbol><symbol id="i-box" viewBox="0 0 24 24"> <path d="M12 3l8 4.5l0 9l-8 4.5l-8 -4.5l0 -9l8 -4.5" /> <path d="M12 12l8 -4.5" /> <path d="M12 12l0 9" /> <path d="M12 12l-8 -4.5" /></symbol><symbol id="i-file-spreadsheet" viewBox="0 0 24 24"> <path d="M14 3v4a1 1 0 0 0 1 1h4" /> <path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z" /> <path d="M8 11h8v7h-8z" /> <path d="M8 15h8" /> <path d="M11 11v7" /></symbol><symbol id="i-calendar-time" viewBox="0 0 24 24"> <path d="M11.795 21h-6.795a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v4" /> <path d="M18 18m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /> <path d="M15 3v4" /> <path d="M7 3v4" /> <path d="M3 11h16" /> <path d="M18 16.496v1.504l1 1" /></symbol><symbol id="i-truck" viewBox="0 0 24 24"> <path d="M7 17m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /> <path d="M17 17m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /> <path d="M5 17h-2v-11a1 1 0 0 1 1 -1h9v12m-4 0h6m4 0h2v-6h-8m0 -5h5l3 5" /></symbol><symbol id="i-stopwatch" viewBox="0 0 24 24"> <path d="M5 13a7 7 0 1 0 14 0a7 7 0 0 0 -14 0z" /> <path d="M14.5 10.5l-2.5 2.5" /> <path d="M17 8l1 -1" /> <path d="M14 3h-4" /></symbol><symbol id="i-chart-line" viewBox="0 0 24 24"> <path d="M4 19l16 0" /> <path d="M4 15l4 -6l4 2l4 -5l4 4" /></symbol><symbol id="i-bulb" viewBox="0 0 24 24"> <path d="M3 12h1m8 -9v1m8 8h1m-15.4 -6.4l.7 .7m12.1 -.7l-.7 .7" /> <path d="M9 16a5 5 0 1 1 6 0a3.5 3.5 0 0 0 -1 3a2 2 0 0 1 -4 0a3.5 3.5 0 0 0 -1 -3" /> <path d="M9.7 17l4.6 0" /></symbol><symbol id="i-target" viewBox="0 0 24 24"> <path d="M12 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /> <path d="M12 12m-5 0a5 5 0 1 0 10 0a5 5 0 1 0 -10 0" /> <path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" /></symbol><symbol id="i-percentage" viewBox="0 0 24 24"> <path d="M17 17m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /> <path d="M7 7m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /> <path d="M6 18l12 -12" /></symbol><symbol id="i-clock" viewBox="0 0 24 24"> <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" /> <path d="M12 7v5l3 3" /></symbol><symbol id="i-users" viewBox="0 0 24 24"> <path d="M9 7m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /> <path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" /> <path d="M16 3.13a4 4 0 0 1 0 7.75" /> <path d="M21 21v-2a4 4 0 0 0 -3 -3.85" /></symbol><symbol id="i-route" viewBox="0 0 24 24"> <path d="M3 19a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /> <path d="M19 7a2 2 0 1 0 0 -4a2 2 0 0 0 0 4z" /> <path d="M11 19h5.5a3.5 3.5 0 0 0 0 -7h-8a3.5 3.5 0 0 1 0 -7h4.5" /></symbol><symbol id="i-upload" viewBox="0 0 24 24"> <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2" /> <path d="M7 9l5 -5l5 5" /> <path d="M12 4l0 12" /></symbol><symbol id="i-flask" viewBox="0 0 24 24"> <path d="M9 3l6 0" /> <path d="M10 9l4 0" /> <path d="M10 3v6l-4 11a.7 .7 0 0 0 .5 1h11a.7 .7 0 0 0 .5 -1l-4 -11v-6" /></symbol><symbol id="i-notebook" viewBox="0 0 24 24"> <path d="M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-11a1 1 0 0 1 -1 -1v-14a1 1 0 0 1 1 -1m3 0v18" /> <path d="M13 8l2 0" /> <path d="M13 12l2 0" /></symbol><symbol id="i-cloud-upload" viewBox="0 0 24 24"> <path d="M7 18a4.6 4.4 0 0 1 0 -9a5 4.5 0 0 1 11 2h1a3.5 3.5 0 0 1 0 7h-1" /> <path d="M9 15l3 -3l3 3" /> <path d="M12 12l0 9" /></symbol><symbol id="i-layers-intersect" viewBox="0 0 24 24"> <path d="M8 4m0 2a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2z" /> <path d="M4 8m0 2a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2z" /></symbol><symbol id="i-settings-2" viewBox="0 0 24 24"> <path d="M19.875 6.27a2.225 2.225 0 0 1 1.125 1.948v7.284c0 .809 -.443 1.555 -1.158 1.948l-6.75 4.27a2.269 2.269 0 0 1 -2.184 0l-6.75 -4.27a2.225 2.225 0 0 1 -1.158 -1.948v-7.285c0 -.809 .443 -1.554 1.158 -1.947l6.75 -3.98a2.33 2.33 0 0 1 2.25 0l6.75 3.98h-.033z" /> <path d="M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" /></symbol><symbol id="i-list-check" viewBox="0 0 24 24"> <path d="M3.5 5.5l1.5 1.5l2.5 -2.5" /> <path d="M3.5 11.5l1.5 1.5l2.5 -2.5" /> <path d="M3.5 17.5l1.5 1.5l2.5 -2.5" /> <path d="M11 6l9 0" /> <path d="M11 12l9 0" /> <path d="M11 18l9 0" /></symbol><symbol id="i-plug" viewBox="0 0 24 24"> <path d="M9.785 6l8.215 8.215l-2.054 2.054a5.81 5.81 0 1 1 -8.215 -8.215l2.054 -2.054z" /> <path d="M4 20l3.5 -3.5" /> <path d="M15 4l-3.5 3.5" /> <path d="M20 9l-3.5 3.5" /></symbol><symbol id="i-alert-triangle" viewBox="0 0 24 24"> <path d="M12 9v4" /> <path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z" /> <path d="M12 16h.01" /></symbol><symbol id="i-lock" viewBox="0 0 24 24"> <path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6z" /> <path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0" /> <path d="M8 11v-4a4 4 0 1 1 8 0v4" /></symbol></defs></svg>
+
+<style>
+nav{position:sticky;top:0;z-index:5;background:rgba(11,11,12,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--ln)}
+nav .wrap{display:flex;align-items:center;gap:22px;height:60px}
+nav b{font-weight:600;letter-spacing:-.02em}
+nav .scroll{display:flex;gap:20px;flex:1}
+nav .scroll a{color:var(--mut);text-decoration:none;font-size:14px;flex:none;padding:10px 0}
+nav .scroll a:hover{color:var(--ink)}
+nav .seg button{height:36px;font-size:13px}@media(max-width:560px){nav b{display:none}}
+</style>
+<nav aria-label="Sections"><div class="wrap"><b>RateLab</b><div class="scroll"><a href="#simulator">Simulator</a><a href="#capacity">Capacity</a><a href="#plans">Plans</a><a href="#your-data">Your data</a><a href="#method" class="eng-only">Method</a></div><span id="navlinks" style="display:flex;gap:16px;font-size:14px"></span><div class="seg" id="modeSeg" role="group" aria-label="View" style="flex:none;width:190px"><button data-m="simple" aria-pressed="true">Simple</button><button data-m="eng" aria-pressed="false">Detailed</button></div></div></nav>
+
+<style>
+.hero{padding-block:clamp(28px,4vw,52px) 24px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:end}
+.hero h1{font-size:clamp(44px,6vw,76px);letter-spacing:-.05em;line-height:.95}
+.hero .lede{font-size:clamp(17px,1.6vw,20px);line-height:1.5;color:#c9c9ce;max-width:34em}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.tags span{font-size:13px;color:var(--mut);border:1px solid var(--ln);border-radius:999px;padding:5px 12px;display:inline-flex;gap:6px;align-items:center}.tags .ic{color:var(--acc);font-size:15px}
+@media(max-width:820px){.hero{grid-template-columns:1fr}}
+</style>
+<header class="wrap hero">
+<div><h1>RateLab</h1><p class="mut" style="margin-top:14px;font-size:15px">Production ramp simulator for aerospace and defense lines</p></div>
+<div><p class="lede">Find the cheapest way to hit a target production rate, see where the bottleneck moves as you scale, and know how likely you are to deliver every month.</p>
+<div class="tags"><span><svg class="ic" aria-hidden="true"><use href="#i-chart-line"/></svg> Discrete-event simulation</span><span><svg class="ic" aria-hidden="true"><use href="#i-calendar-time"/></svg> Monthly rate plans</span><span><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg> Capacity and order dates</span><span><svg class="ic" aria-hidden="true"><use href="#i-file-spreadsheet"/></svg> Works with ERP exports</span><span><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg> Data stays in your browser</span></div></div>
+</header>
+
+<style>
+.mapcard{background:var(--p1);border:1px solid var(--ln);border-radius:18px;padding:18px 20px 16px}
+.mh{display:flex;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;align-items:flex-end;margin-bottom:6px}
+.leg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut)}.leg span{display:inline-flex;align-items:center;gap:6px}.leg i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.mapwrap{overflow-x:auto;overflow-y:hidden;padding-top:6px}
+.map{position:relative;margin:0 auto}.mapsvg{position:absolute;inset:0;overflow:visible}
+.e{fill:none;stroke:rgba(255,255,255,.16);stroke-width:2}.e.rw{stroke-dasharray:4 5;stroke:rgba(255,255,255,.22)}.dot{fill:var(--acc)}
+.mn{position:absolute;background:var(--p2);border:1px solid var(--ln2);border-radius:14px;padding:9px 11px 13px;display:flex;flex-direction:column;justify-content:space-between;color:var(--mut);transition:border-color .3s,box-shadow .3s}
+.mi{display:flex;justify-content:space-between;align-items:center;font-size:20px}.mi b{font-size:13px;font-weight:500;color:var(--mut)}
+.mnm{font-size:13px;line-height:1.2;color:var(--ink);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.mu{position:absolute;left:11px;right:11px;bottom:6px;height:3px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden}.mu i{display:block;height:100%;background:currentColor;border-radius:2px}
+.mn.calm{color:var(--acc)}.mn.warm{color:#ffc66d;border-color:rgba(255,198,109,.45)}.mn.full{color:#ffc66d;border-color:rgba(255,198,109,.8)}.mn.hot{color:var(--hot);border-color:var(--hot);box-shadow:0 0 0 4px var(--hot2)}
+.mtag{position:absolute;top:-12px;left:10px;font-size:13px;line-height:1;background:var(--hot);color:#1a0d08;border-radius:6px;padding:3px 7px;font-weight:500}
+.queue{position:absolute;display:grid;grid-template-columns:repeat(2,7px);gap:3px}.queue i{width:7px;height:7px;border-radius:2px;background:var(--hot);opacity:.75}
+@media (prefers-reduced-motion:no-preference){.queue i{animation:qp 2.4s ease-in-out infinite}.queue i:nth-child(2n){animation-delay:.6s}@keyframes qp{50%{opacity:.35}}}
+</style>
+<section class="wrap" aria-label="Picture of the production line" style="padding-bottom:20px">
+<div class="mapcard">
+<div class="mh"><div><p class="lbl" style="margin:0 0 2px;display:flex;gap:6px;align-items:center"><svg class="ic" aria-hidden="true"><use href="#i-building-factory-2"/></svg> Your line right now</p><b id="mapName" style="font-weight:500;font-size:17px">Small drone line</b></div>
+<div class="leg"><span><i style="background:var(--acc)"></i>Has spare time</span><span><i style="background:#ffc66d"></i>Busy, 70% or more</span><span><i style="background:var(--hot)"></i>Slowest, work piles up</span><span><i style="background:var(--acc);border-radius:50%"></i>Units moving</span></div></div>
+<div class="mapwrap"><div id="lmap" class="map" role="img" aria-label="Production line picture"></div></div>
+<p class="mut" style="font-size:13px;margin-top:8px">Each box is a station: the icon is the kind of work, the number is how many crews or machines it has, and the thin bar is how busy it is. Dashed lines lead to rework.</p>
+</div>
+</section>
+
+<style>
+.sim{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:940px){.sim{grid-template-columns:1fr}}
+.card{background:var(--p1);border:1px solid var(--ln);border-radius:16px;padding:18px}
+.lbl{font-size:13px;color:var(--mut);margin:0 0 8px}
+.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));background:var(--p2);border-radius:12px;padding:3px;gap:3px}
+.seg button{height:40px;border:0;border-radius:9px;background:transparent;color:var(--mut);cursor:pointer;font-size:14px;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg.big button{height:60px;display:grid;place-items:center;align-content:center;gap:3px;font-size:13px;line-height:1.1}.seg.big .ic{font-size:21px}
+.stn .nm .ic{color:var(--mut);font-size:16px;margin-right:6px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:500}
+.sw+.sw{margin-top:6px}.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;width:100%;background:none;border:0;padding:0;cursor:pointer;font-size:15px;text-align:left}
+.sw i{flex:none;width:40px;height:24px;border-radius:12px;background:var(--p2);border:1px solid var(--ln2);position:relative}
+.sw i::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--mut);transition:transform .15s}
+.sw[aria-checked=true] i{background:var(--acc2);border-color:var(--acc)}.sw[aria-checked=true] i::after{transform:translateX(16px);background:var(--acc)}
+.grp{padding-block:14px;border-top:1px solid var(--ln)}.grp:first-child{padding-top:0;border-top:0}
+.stn{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:9px 0;border-top:1px solid var(--ln)}
+.stn:first-child{border-top:0}
+.stn .nm{font-size:14px;line-height:1.3}.stn .u{font-size:13px}
+.stp{display:flex;align-items:center;border:1px solid var(--ln2);border-radius:10px}
+.stp button{width:40px;height:40px;border:0;background:none;cursor:pointer;font-size:18px;color:var(--ink)}
+.stp button:hover{background:var(--p2)}.stp span{min-width:34px;text-align:center;font-size:14px}
+.stn .yl{grid-column:1/-1;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mut)}
+.stn input[type=range]{flex:1;accent-color:var(--acc);height:28px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-block:1px solid var(--ln);margin-block:14px 18px}
+.kpis div{padding:14px 14px 14px 0}.kpis div+div{padding-left:14px;border-left:1px solid var(--ln)}
+.kpis b{display:block;font-size:clamp(26px,3vw,38px);font-weight:500;letter-spacing:-.03em;line-height:1.1}
+.kpis span{font-size:13px;color:var(--mut)}
+@media(max-width:620px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis div:nth-child(3){padding-left:0;border-left:0}.kpis div:nth-child(n+3){border-top:1px solid var(--ln)}}
+.prog{height:2px;background:var(--ln);border-radius:2px;overflow:hidden;transition:opacity .3s}.prog.done{opacity:0}.prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .1s}
+.bal{display:grid;grid-template-columns:minmax(90px,170px) minmax(0,1fr) 64px;gap:12px;align-items:center;font-size:13px;padding:5px 0}
+.bal .t{position:relative;height:14px;background:var(--p2);border-radius:4px}
+.bal .t i{position:absolute;inset:0 auto 0 0;border-radius:4px}
+.bal .t s{position:absolute;top:-5px;bottom:-5px;border-left:1.5px dashed #d6d6da}
+.chart-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+svg text{font-family:Geist,ui-sans-serif,system-ui,sans-serif}
+.pill{display:inline-block;font-size:14px;font-weight:500;border-radius:999px;padding:3px 11px;margin-right:10px;vertical-align:3px;letter-spacing:0}.pill.ok{background:var(--acc2);color:var(--acc)}.pill.warn{background:rgba(255,198,109,.16);color:#ffc66d}.pill.bad{background:var(--hot2);color:var(--hot)}
+.next{background:var(--p2);border-radius:12px;padding:12px 16px;margin-top:14px}.next[hidden]{display:none}.next ol{margin:0;padding-left:20px;font-size:15px}.next li{margin:5px 0}.next li::marker{color:var(--mut)}
+.gl dt{font-weight:500;margin-top:10px}.gl dd{margin:2px 0 0;color:#c9c9ce;font-size:15px}
+.sched{display:flex;gap:6px;margin:0 0 22px;padding-bottom:4px}.sched[hidden]{display:none}
+.sched div{flex:1 0 76px;background:var(--p2);border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.35}.sched b{display:block;font-size:17px;font-weight:500}.sched .bad{background:var(--hot2)}.sched .bad b{color:var(--hot)}
+</style>
+<section class="band" id="simulator" style="border-top:0;padding-top:8px">
+<div class="wrap sim">
+<aside class="card" aria-label="Simulator controls">
+<div class="grp"><p class="lbl">Production line</p><div class="seg big" id="lineSeg" role="group" aria-label="Production line"></div></div>
+<div class="grp"><p class="lbl">Operating pattern</p><div class="seg" id="shiftSeg" role="group" aria-label="Shifts"><button data-s="1" aria-pressed="false">1 shift</button><button data-s="2" aria-pressed="true">2 shifts</button><button data-s="3" aria-pressed="false">3 shifts</button></div>
+<button class="sw" id="swDual" role="switch" aria-checked="false" style="margin-top:8px"><span>Dual-source critical parts<br><small class="mut" id="dualNote" style="font-size:13px">Supply shortages half as often</small></span><i></i></button>
+<button class="sw" id="swLearn" role="switch" aria-checked="false"><span>New site, learning curve<br><small class="mut" style="font-size:13px">Crews start slow, improve 15% per doubling</small></span><i></i></button>
+<div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:10px"><label for="rAbs" style="font-size:15px">People out sick or absent</label><span id="rAbsV" class="num" style="font-size:14px">0%</span></div>
+<input type="range" id="rAbs" min="0" max="20" step="1" value="0" style="width:100%;accent-color:var(--acc);height:28px">
+<p class="lbl" style="margin:10px 0 8px">Overtime per day</p><div class="seg" id="otSeg" role="group" aria-label="Overtime per day"><button data-o="0" aria-pressed="true">None</button><button data-o="1" aria-pressed="false">+1 hour</button><button data-o="2" aria-pressed="false">+2 hours</button></div></div>
+<div class="grp"><p class="lbl">Stations: machines or crews</p><div id="stations"></div></div>
+<div class="grp" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" id="bUndo">Undo</button><button class="btn" id="bBase">Reset to baseline</button><button class="btn pri" id="bRec" style="grid-column:1/-1">Load the recommended plan</button></div>
+</aside>
+<div class="card" style="padding:20px 22px">
+<div class="prog" aria-hidden="true"><i id="prog"></i></div>
+<p id="status" aria-live="polite" aria-atomic="true" style="margin-top:14px;font-size:clamp(18px,2vw,22px);line-height:1.35;letter-spacing:-.01em">Simulating…</p>
+<div class="next" id="nextBox" hidden><p class="lbl" style="margin:0 0 6px;display:flex;gap:6px;align-items:center;color:#ffc66d"><svg class="ic" aria-hidden="true"><use href="#i-bulb"/></svg> What to do next</p><ol id="next"></ol></div>
+<div class="kpis"><div><b class="num" id="kOut">–</b><span><svg class="ic" aria-hidden="true"><use href="#i-building-factory-2"/></svg> <span id="kOutL">Units per month</span></span></div><div><b class="num" id="kTgt">–</b><span><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg> <span id="kTgtL">Target rate</span></span></div><div><b class="num" id="kHit">–</b><span><svg class="ic" aria-hidden="true"><use href="#i-percentage"/></svg> <span id="kHitL">Chance of hitting it</span></span></div><div><b class="num" id="kTakt">–</b><span><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg> <span id="kTaktL">Takt, min per unit</span></span></div></div>
+<p id="flowLine" class="mut" style="font-size:14px;margin:-6px 0 18px"></p>
+<div class="chart-h"><h3 id="rampTitle">Monthly output over six months</h3><span class="mut" style="font-size:13px" id="rampSub">Line is the median of 30 simulated runs, band is the 10th to 90th percentile</span></div>
+<svg id="ramp" role="img" aria-label="Monthly output chart" style="display:block;width:100%;height:250px;margin:10px 0 18px"></svg>
+<div id="sched" class="sched scroll" hidden></div>
+<div class="chart-h"><h3 id="balTitle">Line balance</h3><span class="mut" style="font-size:13px" id="balSub">Workload per good unit at each station vs takt (dashed). Past the line means it can't keep up.</span></div>
+<div id="balance" style="margin-top:10px"></div>
+<div class="eng-only" style="margin-top:22px"><div class="chart-h"><h3>Which inputs matter most</h3><span class="mut" style="font-size:13px">Each station made 10% slower, one at a time, and each test given 5 points less yield, then re-simulated. Measure the top ones carefully: they drive the answer.</span></div><div id="sens" style="margin-top:10px"><p class="mut" style="font-size:14px">Open this view to run the check.</p></div></div>
+<details class="simple-only" style="margin-top:14px"><summary style="cursor:pointer;min-height:36px;font-size:15px">What the words mean</summary><dl class="gl">
+<dt>Slowing the line (bottleneck)</dt><dd>The station that limits how many units the whole line can make. Adding people or machines anywhere else won't help until this one is fixed.</dd>
+<dt>Minutes allowed per unit</dt><dd>To make the target, one finished unit has to leave the line this often. Engineers call it takt time.</dd>
+<dt>Chance we hit it</dt><dd>Out of many simulated months with normal ups and downs, how often the line makes the target.</dd>
+<dt>First-pass yield</dt><dd>The share of units that pass a test the first time. Units that fail are fixed and tested again, which uses up time.</dd>
+<dt>Crews or machines</dt><dd>How many units a station can work on at once: work benches with a crew, or machines.</dd>
+<dt>Busy</dt><dd>How much of the time a station is working or broken down. Near 100% means it has no spare time, and work starts piling up in front of it.</dd>
+<dt>Changeover</dt><dd>Time spent switching a station from one product model to another. Building the same model several in a row means fewer changeovers.</dd>
+<dt>Time in the line</dt><dd>How long one unit takes from the first station to the last, including waiting. Busier stations mean longer waits.</dd></dl></details>
+<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px;align-items:center"><span class="mut" style="font-size:13px" id="lineNote">Sample line with illustrative numbers</span><button class="btn" id="bCopyRes">Copy results as CSV</button></div>
+</div>
+</div>
+</section>
+
+<style>
+.cap th,.cap td{text-align:center;padding:9px 8px;white-space:nowrap}.cap th{line-height:1.3}.cap th:first-child,.cap td:first-child{text-align:left;padding-left:0;white-space:normal;min-width:150px}
+.cap td.ov{background:var(--hot2);color:var(--hot);font-weight:500}.cap td.eq{color:var(--mut)}.cap .act{text-align:left;white-space:normal;min-width:190px}
+.capsum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-block:1px solid var(--ln);margin-top:22px}
+.capsum div{padding:14px 14px 14px 0}.capsum div+div{padding-left:14px;border-left:1px solid var(--ln)}.capsum b{display:block;font-size:clamp(24px,2.6vw,32px);font-weight:500;letter-spacing:-.02em}.capsum span{font-size:13px;color:var(--mut)}
+@media(max-width:620px){.capsum{grid-template-columns:repeat(2,minmax(0,1fr))}.capsum div:nth-child(3){padding-left:0;border-left:0}.capsum div:nth-child(n+3){border-top:1px solid var(--ln)}}
+</style>
+<section class="band" id="capacity">
+<div class="wrap">
+<div class="hd"><div><span class="hic"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg></span><h2 id="capTitle">Capacity plan</h2><p id="capNote" style="font-size:15px;color:#c9c9ce;margin-top:12px;max-width:40em"></p></div><p class="mut"><span class="eng-only">How many machines or crews each station needs for every month of the plan, what to add and when to order it, planned at </span><span class="simple-only">What to add at each station, and when, so the line can make the plan with room for bad weeks. Plan for stations to be at most </span><label for="capU" class="sr">Most a station should be busy, percent</label><input type="number" id="capU" min="50" max="100" step="1" style="width:78px;display:inline-block;height:40px;padding:4px 8px;font-size:16px"> <span class="eng-only">% utilization.</span><span class="simple-only">% busy.</span></p></div>
+<div class="capsum" id="capSum"></div>
+<p id="capCheck" aria-live="polite" style="font-size:15px;margin-top:14px"></p>
+<div class="scroll" style="margin-top:18px"><table class="cap" id="capTbl"></table></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:18px;align-items:center"><button class="btn pri" id="bCapLoad">Load this capacity into the simulator</button><button class="btn" id="bReport">Copy report for a review</button><span class="mut" style="font-size:14px;flex:1;min-width:240px">A planning estimate from average workloads, like a rate readiness review. The simulator checks it against variation, breakdowns, rework and shortages.</span></div>
+</div>
+</section>
+
+<style>
+.plan{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 78px 70px 96px 104px 84px;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--ln);font-size:14px}
+.plan.h{font-size:13px;color:var(--mut);border-top:0;padding-bottom:6px}
+.plan .t{position:relative;height:12px;background:var(--p2);border-radius:4px}.plan .t i{position:absolute;inset:0 auto 0 0;border-radius:4px}.plan .t s{position:absolute;top:-4px;bottom:-4px;border-left:1.5px dashed #d6d6da}
+.plan .r{text-align:right}body:not(.eng) .plan{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 78px 70px 96px 84px}.plan .btn{height:40px;padding:0 12px;font-size:14px}
+.plan.best{background:linear-gradient(var(--acc2),var(--acc2));border-radius:10px;padding-inline:10px;margin-inline:-10px;border-top-color:transparent}
+.tagb{display:inline-block;font-size:12px;color:var(--bg);background:var(--acc);border-radius:6px;padding:1px 7px;margin-left:6px;vertical-align:1px}
+@media(max-width:860px){.plan{grid-template-columns:minmax(0,1fr) auto auto;row-gap:6px}.plan .t,.plan.h{display:none}.plan .c4,.plan .c5{font-size:13px;color:var(--mut)}}
+.walk{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:14px}
+.walk div{background:var(--p1);border:1px solid var(--ln);border-radius:12px;padding:12px 14px;font-size:13px}
+.walk b{display:block;font-size:22px;font-weight:500;letter-spacing:-.02em;margin:2px 0}
+</style>
+<section class="band" id="plans">
+<div class="wrap">
+<div class="hd">
+<div><span class="hic"><svg class="ic" aria-hidden="true"><use href="#i-route"/></svg></span><h2 id="plansTitle">Comparing plans…</h2></div>
+<p class="mut"><span class="eng-only">Each plan is simulated, then ranked by what it adds to monthly cost. The recommended plan is the cheapest one that hits the target in at least 90% of simulated months.</span><span class="simple-only">Different ways to reach the target, with what each adds to monthly cost. The recommended one is the cheapest that hits the target at least 9 months out of 10.</span></p>
+</div>
+<div id="planRows" style="margin-top:22px"></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;align-items:center"><label for="planName" class="sr">Plan name</label><input type="text" id="planName" placeholder="Name your plan, e.g. Add 2nd test stand" style="max-width:340px"><button class="btn" id="bSave">Save simulator settings as a plan</button></div>
+<div class="card" style="margin-top:28px">
+<div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center">
+<div><h3 style="display:flex;gap:8px;align-items:center"><span style="color:var(--acc)"><svg class="ic" aria-hidden="true"><use href="#i-robot"/></svg></span>Find a plan automatically</h3><p class="mut" style="font-size:14px;margin-top:6px;max-width:44em">Starts from today's line. Each step tries adding one machine or crew at each of the busiest stations, keeps the one that adds the most output per dollar, and repeats until the line hits target. Watch the slowest station move.</p></div>
+<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="sw" id="swAuto3" role="switch" aria-checked="false" style="width:auto;gap:10px"><span style="font-size:14px">Allow 3rd shift</span><i></i></button><button class="btn pri" id="bAuto">Run auto-plan</button></div>
+</div>
+<div class="walk" id="walk"></div>
+</div>
+</div>
+</section>
+
+<style>
+.data3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:24px}.data3 .wide{grid-column:1/-1}
+@media(max-width:900px){.data3{grid-template-columns:1fr}}
+.data3 .card{display:flex;flex-direction:column;gap:12px}
+.drop{border:1.5px dashed var(--ln2);border-radius:14px;padding:16px;text-align:center;font-size:14px;color:var(--mut);cursor:pointer;min-height:104px;display:grid;place-items:center;align-content:center;background:rgba(124,199,255,.03);transition:background .2s,border-color .2s}.drop:hover{border-color:var(--acc);background:var(--acc2)}
+.drop.on{border-color:var(--acc);background:var(--acc2);color:var(--ink)}
+textarea,input[type=number],input[type=text]{width:100%;background:var(--p2);border:1px solid var(--ln2);border-radius:10px;padding:10px 12px;font-size:16px}
+textarea{min-height:96px;font-family:"Geist Mono",ui-monospace,monospace;font-size:14px;resize:vertical}
+.err{color:var(--hot);font-size:14px}.ok{color:var(--acc);font-size:14px}
+.f4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.f4 label,.lab{font-size:13px;color:var(--mut);display:grid;gap:4px}
+table{width:100%;border-collapse:collapse;font-size:14px}th{font-weight:500;color:var(--mut);font-size:13px;text-align:left}th,td{padding:8px 10px 8px 0;border-bottom:1px solid var(--ln);vertical-align:top}td.r,th.r{text-align:right}
+.privacy{display:flex;gap:12px;align-items:center;background:var(--p1);border:1px solid var(--ln);border-radius:12px;padding:14px 16px;font-size:15px}
+.in2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}@media(max-width:700px){.in2{grid-template-columns:1fr}}
+.mapg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:12px}
+.mapg label{display:grid;gap:4px;font-size:13px;color:var(--mut)}.mapg small{font-size:13px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.maph{display:grid;gap:2px;padding-top:14px;border-top:1px solid var(--ln)}
+.dh{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+</style>
+<section class="band" id="your-data">
+<div class="wrap">
+<div class="hd">
+<div><span class="hic"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg></span><h2>Run it on your own line</h2></div>
+<div class="privacy"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" style="flex:none;color:var(--acc)"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Files are read in this browser tab only. Nothing is uploaded or sent anywhere, so routing and supplier data stay on your computer.</span></div>
+</div>
+<div class="data3">
+<div class="card wide" id="cLine">
+<div class="dh"><h3 style="display:flex;gap:8px;align-items:center"><span style="color:var(--acc);font-size:20px"><svg class="ic" aria-hidden="true"><use href="#i-file-spreadsheet"/></svg></span>1 · Routing or station sheet</h3><span class="mut" style="font-size:14px">Excel, CSV, or a RateLab line file (.json)</span></div>
+<p class="mut" style="font-size:14px;max-width:62em">Use a routing export from your ERP or MES, or a sheet you build. One row per operation or station. Your headers don't need to match: you confirm which column is which next. Times can be a standard time, or min, typical and max, in hours, minutes or seconds. Breakdowns can be availability or OEE %, or MTBF and MTTR. Order comes from operation numbers, a "comes after" column, or row order.</p>
+<div class="in2">
+<label class="drop" id="dropLine" tabindex="0"><svg class="ic" aria-hidden="true" style="font-size:26px;color:var(--acc);display:block;margin:0 auto 6px"><use href="#i-cloud-upload"/></svg><input type="file" id="fLine" accept=".csv,.txt,.tsv,.xlsx,.xlsm,.xls,.json" hidden><span>Drop a routing export or sheet here, or choose a file</span></label>
+<div style="display:grid;gap:8px"><label for="tLine" class="lab">Or paste from Excel or CSV<textarea id="tLine" style="min-height:70px" placeholder="Op	Work center	Std hrs	Crews	OEE %"></textarea></label><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="bPasteLine">Read pasted rows</button><button class="btn" id="bTpl">Copy current line as a template</button></div></div>
+</div>
+<div id="map"></div>
+<p id="lineMsg" aria-live="polite" style="font-size:14px"></p>
+</div>
+<div class="card" id="cCal">
+<h3 style="display:flex;gap:8px;align-items:center"><span style="color:var(--acc);font-size:20px"><svg class="ic" aria-hidden="true"><use href="#i-calendar-time"/></svg></span>2 · Calendar, staffing and rate plan</h3>
+<p class="mut" style="font-size:14px">Your shift pattern, staffing, product models and the monthly rate you need. One number is a flat target. A list is a ramp, simulated month by month for up to 24 months.</p>
+<div class="f4">
+<label>Shifts per day<select id="cShifts"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
+<label>Hours per shift<input type="number" id="cHps" min="1" max="12" step="0.5"></label>
+<label>Days per week<input type="number" id="cDpw" min="1" max="7" step="0.5"></label>
+<label>Planned downtime, breaks and meetings %<input type="number" id="cDt" min="0" max="59" step="1"></label>
+</div>
+<div class="f4"><label>Overtime hours per day<input type="number" id="cOt" min="0" max="8" step="0.5"></label><label>People absent on a typical shift %<input type="number" id="cAbs" min="0" max="50" step="0.5"></label></div>
+<label class="lab">Staffing on each shift, % of crews present<input type="text" id="cStaff" placeholder="100, 100, 80"></label>
+<label class="lab">Product models: name, share %, time vs standard<textarea id="cMix" style="min-height:64px" placeholder="Block 1, 75, 1.0&#10;Block 2, 25, 1.2"></textarea></label>
+<label class="lab">Build the same model this many in a row<input type="number" id="cMixB" min="1" step="1"></label>
+<label class="lab">Monthly rate plan, units per month<textarea id="cPlan" style="min-height:64px" placeholder="400, 600, 800, 1000, 1200, 1200"></textarea></label>
+<div class="f4"><label>Labor cost per person per month, $k<input type="number" id="cLabor" min="0" step="0.5"></label><label>Max units in the line at once<input type="number" id="cWip" min="1" step="1"></label></div>
+<button class="btn pri" id="bCal">Apply calendar, staffing and rate plan</button>
+<p id="calMsg" aria-live="polite" style="font-size:14px"></p>
+</div>
+<div class="card" id="cSup">
+<h3 style="display:flex;gap:8px;align-items:center"><span style="color:var(--acc);font-size:20px"><svg class="ic" aria-hidden="true"><use href="#i-truck"/></svg></span>3 · Supplier delivery performance</h3>
+<p class="mut" style="font-size:14px">One row per critical part: the station it feeds, on-time delivery %, deliveries per week and typical delay in days. RateLab turns late deliveries into supply shortages in the simulation.</p>
+<label class="drop" id="dropSup" tabindex="0"><svg class="ic" aria-hidden="true" style="font-size:26px;color:var(--acc);display:block;margin:0 auto 6px"><use href="#i-cloud-upload"/></svg><input type="file" id="fSup" accept=".csv,.txt,.tsv,.xlsx,.xlsm,.xls" hidden><span>Drop a supplier scorecard here, or choose a file</span></label>
+<details><summary style="cursor:pointer;font-size:14px;min-height:32px">Or paste rows</summary><textarea id="tSup" aria-label="Supplier rows" style="margin-top:8px" placeholder="part,supplier,feeds station,OTD %,deliveries per week,delay days"></textarea><button class="btn" id="bSupPaste" style="margin-top:8px">Read pasted rows</button></details>
+<div id="supOut" class="scroll"></div>
+<p id="supMsg" aria-live="polite" style="font-size:14px"></p>
+</div>
+<div class="card">
+<h3 style="display:flex;gap:8px;align-items:center"><span style="color:var(--acc);font-size:20px"><svg class="ic" aria-hidden="true"><use href="#i-stopwatch"/></svg></span>4 · Time studies</h3>
+<p class="mut" style="font-size:14px">Raw timed cycles, one per row: station, minutes (or hours, or seconds in the header). RateLab fits each station's min, typical and max time.</p>
+<label class="drop" id="dropTime" tabindex="0"><svg class="ic" aria-hidden="true" style="font-size:26px;color:var(--acc);display:block;margin:0 auto 6px"><use href="#i-cloud-upload"/></svg><input type="file" id="fTime" accept=".csv,.txt,.tsv,.xlsx,.xlsm,.xls" hidden><span>Drop time studies here, or choose a file</span></label>
+<details><summary style="cursor:pointer;font-size:14px;min-height:32px">Or paste rows</summary><textarea id="tTime" aria-label="Time study rows" style="margin-top:8px" placeholder="station,minutes&#10;Final assembly,104&#10;Final assembly,118"></textarea><button class="btn" id="bFitPaste" style="margin-top:8px">Fit pasted data</button></details>
+<div id="fitOut" class="scroll"></div>
+<p id="timeMsg" aria-live="polite" style="font-size:14px"></p>
+</div>
+<div class="card">
+<h3 style="display:flex;gap:8px;align-items:center"><span style="color:var(--acc);font-size:20px"><svg class="ic" aria-hidden="true"><use href="#i-chart-line"/></svg></span>5 · Production actuals</h3>
+<p class="mut" style="font-size:14px">Monthly units the line actually built with today's setup. RateLab checks them against the simulation, the way teams validate a model before trusting it.</p>
+<label class="drop" id="dropAct" tabindex="0"><svg class="ic" aria-hidden="true" style="font-size:26px;color:var(--acc);display:block;margin:0 auto 6px"><use href="#i-cloud-upload"/></svg><input type="file" id="fAct" accept=".csv,.txt,.tsv,.xlsx,.xlsm,.xls" hidden><span>Drop actuals here, or choose a file</span></label>
+<label for="tAct" class="mut" style="font-size:13px">Or type monthly totals</label><textarea id="tAct" placeholder="470, 495, 488, 503" style="min-height:64px"></textarea>
+<button class="btn" id="bVal">Check model against actuals</button>
+<div id="valOut" aria-live="polite"></div>
+</div>
+</div>
+<details class="card eng-only" style="margin-top:16px"><summary style="cursor:pointer;min-height:32px"><b style="font-weight:500">Advanced: edit the line as JSON</b> <span class="mut" style="font-size:14px">· same format as the Python version's config files, including shortages, scenarios and the rate plan</span></summary>
+<textarea id="tJson" aria-label="Line configuration JSON" style="min-height:280px;margin-top:12px"></textarea>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn pri" id="bJson">Apply JSON</button><button class="btn" id="bJsonCopy">Copy JSON to save as a line file</button></div>
+<p id="jsonMsg" aria-live="polite" style="font-size:14px;margin-top:8px"></p>
+</details>
+</div>
+</section>
+
+<style>
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:24px}
+.steps div{border-top:2px solid var(--ink);padding-top:14px}
+.steps p{font-size:15px;color:#c9c9ce;margin-top:6px}
+@media(max-width:820px){.steps{grid-template-columns:1fr}}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:28px}
+@media(max-width:820px){.two{grid-template-columns:1fr}}
+.chk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;padding:12px 0;border-top:1px solid var(--ln);font-size:15px}
+.chk:first-of-type{border-top:0}
+ul.lim{margin:0;padding-left:18px;font-size:15px;color:#c9c9ce}ul.lim li{margin:6px 0}
+</style>
+<section class="band eng-only" id="method">
+<div class="wrap">
+<span class="hic"><svg class="ic" aria-hidden="true"><use href="#i-flask"/></svg></span><h2>How it works</h2>
+<div class="steps">
+<div><h3>Describe the line</h3><p>Stations, crews and machines, process times as min, typical and max, breakdowns, test yield with a rework loop, batch processes, subassemblies that must meet, and supply shortages.</p></div>
+<div><h3>Simulate months of production</h3><p>Every unit moves through the line event by event, waiting in queues, hitting breakdowns, failing tests and starving for parts. Each plan runs many times to capture month-to-month variation.</p></div>
+<div><h3>Compare plans by cost</h3><p>Output, chance of hitting target and bottleneck for each plan, ranked by added monthly cost and cost per added unit, the way a rate-readiness review would weigh them.</p></div>
+</div>
+<div class="two">
+<div class="card"><h3>Verification, run live in this page</h3><p class="mut" style="font-size:14px;margin:6px 0 8px">Simple lines whose answer can be worked out by hand.</p><div id="verify"><p class="mut">Running…</p></div></div>
+<div class="card"><h3>What the model includes</h3><ul class="lim">
+<li>Product models with different work content, and changeover time whenever the model switches at a station</li>
+<li>Staffing by shift, random absenteeism each shift, and overtime at 1.5× labor cost</li>
+<li>Transport time between stations, and limited space in front of a station: when it's full, the station before it has to stop and wait</li>
+<li>Rework at a separate station, and failed units sent back to any earlier station on the main flow</li>
+<li>Breakdowns, test yield, batch ovens, subassemblies that must meet, supply shortages and learning curves</li>
+<li>A capacity plan that includes all of the above and is checked by simulation</li>
+<li>Costs from your own inputs: capex, people per station, labor rate, overtime, sourcing</li></ul>
+<p class="mut" style="font-size:14px;margin-top:10px">Still simplified: subassemblies join at one point in the line, and shifts are equal length. Results are only as good as the input times and yields, so use "Which inputs matter most" to see which ones to measure carefully.</p></div>
+</div>
+</div>
+</section>
+
+
+
+<footer class="band"><div class="wrap" style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:14px" ><span><b style="font-weight:600">RateLab</b> <span class="mut">· production ramp simulator · portfolio project</span></span><span><span id="foot" class="mut"></span> <span class="mut">· Icons: Tabler Icons (MIT)</span></span></div></footer>
+
+<script type="text/plain" id="engineSrc">
+function compile(p) {
+  const names = Object.keys(p.stations || {});
+  if (!names.length) throw new Error('The line has no stations.');
+  const ix = Object.fromEntries(names.map((n, i) => [n, i]));
+  const need = (n, where) => {
+    if (!(n in ix)) throw new Error(where + ' names a station that does not exist: "' + n + '"');
+    return ix[n];
+  };
+  const inRoute = new Set();
+  const walk = r => r.forEach(x => typeof x === 'string' ? inRoute.add(x) : x.parallel.forEach(walk));
+  walk(p.routing || []);
+  const st = names.map(n => {
+    const s = p.stations[n];
+    const t = (s.t || []).map(Number);
+    if (t.length !== 3 || t.some(x => !(x >= 0)) || t[0] > t[1] || t[1] > t[2])
+      throw new Error('Station "' + n + '": times must be min ≤ typical ≤ max, in minutes.');
+    if (!(s.n >= 1)) throw new Error('Station "' + n + '": needs at least 1 machine or worker.');
+    if (s.yield != null && !(s.yield > 0 && s.yield <= 1)) throw new Error('Station "' + n + '": yield must be between 0 and 1.');
+    if (s.yield != null && s.yield < 1 && s.on_fail == null && s.fail_back_to == null) throw new Error('Station "' + n + '": has a yield but no rework station.');
+    if (s.fail_back_to != null && !inRoute.has(s.fail_back_to)) throw new Error('Station "' + n + '": failed units can only go back to a station on the main flow.');
+    return {
+      nm: n, n: Math.round(s.n), t, mt: +s.mtbf || 0, mr: +s.mttr || 0, bt: Math.max(1, Math.round(s.batch || 1)),
+      y: s.yield == null ? null : +s.yield, f: s.on_fail == null ? null : need(s.on_fail, 'Station "' + n + '" rework'),
+      bk: s.fail_back_to == null ? null : need(s.fail_back_to, 'Station "' + n + '" send-back'),
+      man: !!s.manual, cap: +s.capex_k || 0, hc: s.heads == null ? 1 : +s.heads,
+      setup: +s.setup_min || 0, mv: +s.move_min || 0, buf: inRoute.has(n) ? Math.max(0, Math.round(+s.buffer || 0)) : 0
+    };
+  });
+  const route = r => r.map(x => typeof x === 'string' ? need(x, 'Routing') : { p: x.parallel.map(route) });
+  const cal = p.calendar || {};
+  const prods = (p.products || []).filter(x => +x.share > 0).map(x => ({
+    nm: x.name, share: +x.share, f: +x.time_factor || 1,
+    sf: Object.fromEntries(Object.entries(x.station_factors || {}).map(([k, v]) => [need(k, 'Product "' + x.name + '"'), +v]))
+  }));
+  const tot = prods.reduce((a, x) => a + x.share, 0);
+  prods.forEach(x => { x.share /= tot || 1; });
+  const shifts = Math.max(1, Math.round(+cal.shifts || 0)) || null;
+  const c = {
+    st, route: route(p.routing || []),
+    sh: (p.shortages || []).map(h => ({ nm: h.name, m: +h.mtbf_h, d: +h.dur_h, b: h.blocks.map(b => need(b, 'Shortage')) })),
+    H: +p.hours_per_day, days: +p.days_per_month, wip: Math.round(+p.wip_cap), target: +p.target_per_month,
+    learning: p.learning ? { f: +p.learning.first_unit_factor, r: +p.learning.rate } : null,
+    prods, mixBatch: Math.max(1, Math.round(+p.mix_batch || 1)),
+    shifts: shifts || 1, staff: Array.isArray(cal.shift_staffing) ? cal.shift_staffing.map(v => Math.min(1, Math.max(0, +v > 1 ? +v / 100 : +v))) : null,
+    abs: Math.min(0.5, Math.max(0, (+cal.absenteeism_pct || 0) / 100))
+  };
+  if (!c.route.length) throw new Error('Routing is empty.');
+  if (!(c.H > 0 && c.H <= 24)) throw new Error('Hours per day must be between 1 and 24.');
+  if (!(c.days > 2)) throw new Error('Days per month must be more than 2.');
+  if (!(c.target > 0)) throw new Error('Target per month must be above 0.');
+  st.forEach(s => { if (s.bt > c.wip) throw new Error('Station "' + s.nm + '": batch size is larger than the WIP cap, so the line would lock up.'); });
+  st.forEach(s => { if (s.buf && s.buf < s.bt) throw new Error('Station "' + s.nm + '": the space in front must hold at least one batch.'); });
+  return c;
+}
+
+function sim(c, months, dual, learn, warmDays, demand) {
+  const H = c.H, mpm = c.days * H * 60, hor = months * mpm, warm = warmDays * H * 60;
+  let now = 0;
+  const hp = [];
+  const push = (t, f) => {
+    hp.push({ t, f });
+    let i = hp.length - 1;
+    while (i > 0) { const p = (i - 1) >> 1; if (hp[p].t <= hp[i].t) break; [hp[p], hp[i]] = [hp[i], hp[p]]; i = p; }
+  };
+  const pop = () => {
+    const top = hp[0], last = hp.pop();
+    if (hp.length) {
+      hp[0] = last; let i = 0;
+      for (;;) {
+        const l = 2 * i + 1, r = l + 1; let m = i;
+        if (l < hp.length && hp[l].t < hp[m].t) m = l;
+        if (r < hp.length && hp[r].t < hp[m].t) m = r;
+        if (m === i) break;
+        [hp[m], hp[i]] = [hp[i], hp[m]]; i = m;
+      }
+    }
+    return top;
+  };
+  const S = c.st.map((s, i) => Object.assign({}, s, { id: i, free: s.n, off: 0, offT: 0, offSince: 0, q: [], blk: 0, busy: 0, down: 0, done: 0, inMove: 0, blocked: [], lastProd: null }));
+  const tri = (a, m, b) => {
+    if (b === a) return a;
+    const u = Math.random(), k = (m - a) / (b - a);
+    return u < k ? a + Math.sqrt(u * (b - a) * (m - a)) : b - Math.sqrt((1 - u) * (b - a) * (b - m));
+  };
+  const ex = m => -Math.log(1 - Math.random()) * m;
+  const L = learn ? (c.learning || { f: 3, r: 0.85 }) : null;
+  const lb = L ? Math.log2(L.r) : 0;
+  const g = new Array(months).fill(0);
+  const cnt = () => now >= warm;
+  let wip = 0, released = 0, allowed = Infinity, flow = 0, nFlow = 0, curTok = null;
+  let mixLeft = 0, mixProd = 0;
+
+  function prodFactor(s, prod) {
+    if (prod == null) return 1;
+    const P = c.prods[prod];
+    return P.sf[s.id] != null ? P.sf[s.id] : P.f;
+  }
+  function ptime(s, prod) {
+    let t = tri(s.t[0], s.t[1], s.t[2]) * prodFactor(s, prod);
+    if (L && s.man) t *= Math.max(1, L.f * Math.pow(s.done / s.n + 1, lb));
+    return t;
+  }
+  function freeServer(s, pt) {
+    if (s.mt && Math.random() < pt / (s.mt * 60)) {
+      const d = ex(s.mr * 60);
+      if (cnt()) s.down += d;
+      push(now + d, () => { s.free++; tryStart(s); });
+    } else { s.free++; tryStart(s); }
+  }
+  function arrive(st, j, start) {
+    if (st.mv) { st.inMove++; push(now + st.mv, () => { st.inMove--; st.q.push(j); tryStart(st); }); }
+    else { st.q.push(j); if (start) tryStart(st); }
+  }
+  function pullBlocked(st) {
+    while (st.blocked.length && (!st.buf || st.q.length + st.inMove < st.buf)) {
+      const b = st.blocked.shift();
+      arrive(st, b.j, false);
+      if (--b.tok.n === 0) freeServer(b.tok.s, b.tok.pt);
+    }
+  }
+  function tryStart(s) {
+    while (s.free - s.off > 0 && !s.blk && s.q.length >= s.bt) {
+      const jobs = s.q.splice(0, s.bt);
+      s.free--;
+      const prod = jobs[0].prod;
+      let pt = ptime(s, prod);
+      if (s.setup && s.lastProd != null && prod !== s.lastProd) pt += s.setup;
+      s.lastProd = prod;
+      push(now + pt, () => {
+        s.done++;
+        if (cnt()) s.busy += pt;
+        const tok = { s, n: 0, pt }, prev = curTok;
+        curTok = tok;
+        jobs.forEach(j => fin(s, j));
+        curTok = prev;
+        if (tok.n === 0) freeServer(s, pt);
+      });
+      pullBlocked(s);
+    }
+  }
+  function enq(i, j) {
+    const st = S[i];
+    if (curTok && st.buf && st.q.length + st.inMove >= st.buf) { curTok.n++; st.blocked.push({ j, tok: curTok }); return; }
+    arrive(st, j, true);
+  }
+  function jumpBack(j, target) {
+    const idx = j.path.indexOf(target);
+    if (idx >= 0) { j.i = idx - 1; adv(j); return true; }
+    return false;
+  }
+  function fin(s, j) {
+    if (j.back != null && j.back !== s.id && S[j.back].f === s.id) {
+      const b = j.back; j.back = null;
+      if (j.toBk != null) { const t = j.toBk; j.toBk = null; if (jumpBack(j, t)) return; }
+      enq(b, j); return;
+    }
+    if (s.y != null && Math.random() > s.y) {
+      if (s.f != null && s.f !== s.id) { j.back = s.id; j.toBk = s.bk; enq(s.f, j); return; }
+      if (s.bk != null && jumpBack(j, s.bk)) return;
+      enq(s.id, j); return;
+    }
+    adv(j);
+  }
+  function adv(j) {
+    j.i++;
+    if (j.i >= j.path.length) {
+      if (j.par) { if (--j.par.pend === 0) adv(j.par); }
+      else { wip--; if (cnt()) { g[Math.min(months - 1, Math.floor(now / mpm))]++; flow += now - j.t0; nFlow++; } rel(); }
+      return;
+    }
+    const step = j.path[j.i];
+    if (typeof step === 'number') enq(step, j);
+    else { j.pend = step.p.length; step.p.forEach(b => adv({ path: b, i: -1, par: j, prod: j.prod })); }
+  }
+  function nextProd() {
+    if (!c.prods.length) return null;
+    if (mixLeft <= 0) {
+      let u = Math.random(), k = 0;
+      while (k < c.prods.length - 1 && u > c.prods[k].share) { u -= c.prods[k].share; k++; }
+      mixProd = k; mixLeft = c.mixBatch;
+    }
+    mixLeft--;
+    return mixProd;
+  }
+  function rel() {
+    const prev = curTok; curTok = null;
+    while (wip < c.wip && released < allowed) { wip++; released++; adv({ path: c.route, i: -1, t0: now, prod: nextProd() }); }
+    curTok = prev;
+  }
+  if (demand && demand.length) {
+    allowed = 0;
+    const lead = 2 * H * 60;
+    for (let m = 0; m <= months; m++) {
+      const n = Math.max(0, Math.round(demand[Math.min(m, demand.length - 1)]));
+      for (let k = 0; k < n; k++) push(Math.max(0, m * mpm + (k + 0.5) * mpm / n - lead), () => { allowed++; rel(); });
+    }
+  }
+  if (c.staff || c.abs) {
+    const shiftLen = H * 60 / c.shifts;
+    const crew = () => {
+      const k = Math.floor((now % (H * 60)) / shiftLen + 1e-9) % c.shifts, frac = c.staff ? (c.staff[k] ?? 1) : 1;
+      S.forEach(s => {
+        if (!(s.hc > 0)) { s.off = 0; return; }
+        const staffed = Math.round(s.n * frac);
+        let absent = 0;
+        for (let i = 0; i < staffed; i++) if (Math.random() < c.abs) absent++;
+        if (cnt()) s.offT += s.off * (now - Math.max(s.offSince, warm));
+        s.offSince = now;
+        s.off = s.n - staffed + absent;
+        tryStart(s);
+      });
+    };
+    for (let t = 0; t < hor; t += shiftLen) push(t, crew);
+  }
+  c.sh.forEach(h => {
+    const mt = h.m * (dual ? 2 : 1);
+    const go = () => push(now + ex(mt * 60), () => {
+      h.b.forEach(i => S[i].blk++);
+      push(now + ex(h.d * 60), () => { h.b.forEach(i => { S[i].blk--; tryStart(S[i]); }); go(); });
+    });
+    go();
+  });
+  rel();
+  while (hp.length) { const e = pop(); if (e.t > hor) break; now = e.t; e.f(); }
+  if (warm > 0) g[0] *= c.days / (c.days - warmDays);
+  const meas = hor - warm;
+  S.forEach(s => { if (s.off) s.offT += s.off * (hor - Math.max(s.offSince, warm)); });
+  return { g, util: S.map(s => Math.min(1, (s.busy + s.down + s.offT) / (meas * s.n))), flow: nFlow ? flow / nFlow : 0 };
+}
+
+function runMany(c, o, progress) {
+  const out = { months: Array.from({ length: o.months }, () => []), util: c.st.map(() => 0), flow: 0 };
+  for (let r = 0; r < o.reps; r++) {
+    const x = sim(c, o.months, o.dual, o.learn, o.warm, o.demand);
+    x.g.forEach((v, m) => out.months[m].push(v));
+    x.util.forEach((u, i) => { out.util[i] += u / o.reps; });
+    out.flow += x.flow / o.reps;
+    if (progress) progress((r + 1) / o.reps);
+  }
+  return out;
+}
+
+if (typeof module !== 'undefined') module.exports = { compile, sim, runMany };
+
+</script>
+<script type="application/json" id="linesData">{"uas":{"line":"Small UAS final assembly (tube-launched drone)","description":"Fictional example. Fits drone / loitering-munition makers. All numbers are placeholders.","hours_per_day":16,"days_per_month":21,"wip_cap":40,"target_per_month":1200,"stations":{"Avionics + harness":{"n":4,"t":[120,150,200],"manual":true,"capex_k":60,"heads":1},"Composite layup":{"n":3,"t":[60,75,100],"manual":true,"capex_k":40,"heads":1},"Cure oven":{"n":1,"batch":12,"t":[230,240,260],"mtbf":150,"mttr":4,"capex_k":450,"heads":0.5},"Final assembly":{"n":3,"t":[90,110,150],"manual":true,"capex_k":50,"heads":1,"setup_min":20,"move_min":5},"Functional test":{"n":2,"t":[40,50,70],"mtbf":60,"mttr":1.5,"yield":0.85,"on_fail":"Rework","capex_k":250,"heads":1,"setup_min":10,"buffer":6},"Rework":{"n":1,"t":[60,90,180],"manual":true,"capex_k":30,"heads":1},"Tube integ + pack":{"n":2,"t":[30,40,55],"manual":true,"capex_k":20,"heads":1}},"routing":[{"parallel":[["Avionics + harness"],["Composite layup","Cure oven"]]},"Final assembly","Functional test","Tube integ + pack"],"shortages":[{"name":"Electronics kit (motors, batteries, chips)","mtbf_h":40,"dur_h":4,"blocks":["Avionics + harness"]}],"scenarios":[{"name":"A. Baseline (2 shifts)","changes":{}},{"name":"B. Add 3rd shift","changes":{"hours_per_day":24}},{"name":"C. Staff up manual benches","changes":{"stations.Avionics + harness.n":6,"stations.Final assembly.n":5,"stations.Composite layup.n":4}},{"name":"D. C + test yield 95% + 3rd test stand","changes":{"stations.Avionics + harness.n":6,"stations.Final assembly.n":5,"stations.Composite layup.n":4,"stations.Functional test.n":3,"stations.Functional test.yield":0.95}},{"name":"E. D + 2nd oven + 3rd shift","changes":{"stations.Avionics + harness.n":6,"stations.Final assembly.n":5,"stations.Composite layup.n":4,"stations.Functional test.n":3,"stations.Functional test.yield":0.95,"stations.Cure oven.n":2,"hours_per_day":24}},{"name":"F. E + halve kit shortages + 8th avionics bench + 6th assembly crew","changes":{"stations.Avionics + harness.n":8,"stations.Final assembly.n":6,"stations.Composite layup.n":4,"stations.Functional test.n":3,"stations.Functional test.yield":0.95,"stations.Cure oven.n":2,"hours_per_day":24,"shortages.0.mtbf_h":80}},{"name":"G. F at a NEW site, 85% learning curve, 3 months","changes":{"stations.Avionics + harness.n":8,"stations.Final assembly.n":6,"stations.Composite layup.n":4,"stations.Functional test.n":3,"stations.Functional test.yield":0.95,"stations.Cure oven.n":2,"hours_per_day":24,"shortages.0.mtbf_h":80,"months":3,"warmup_days":0,"learning":{"first_unit_factor":3.0,"rate":0.85}}}],"labor_k_per_head_month":9,"dual_source_k_per_month":25,"yield_k_per_point_month":4,"calendar":{"shifts":2,"hours_per_shift":8,"planned_downtime_pct":0,"days_per_week":4.85,"absenteeism_pct":3},"products":[{"name":"Block 1","share":75},{"name":"Block 2","share":25,"station_factors":{"Avionics + harness":1.2,"Final assembly":1.15}}],"mix_batch":4},"msl":{"line":"Tactical missile all-up-round (AUR) final assembly","description":"Fictional example. Fits missile / munitions primes. Low volume, long cycle times, sole-source propulsion. All numbers are placeholders.","hours_per_day":16,"days_per_month":21,"wip_cap":20,"target_per_month":120,"stations":{"Guidance section build":{"n":3,"t":[600,720,960],"manual":true,"capex_k":150,"heads":2},"Control section build":{"n":2,"t":[360,420,560],"manual":true,"capex_k":120,"heads":2},"Propulsion receiving":{"n":1,"t":[60,90,120],"capex_k":50,"heads":1},"AUR assembly":{"n":2,"t":[480,540,720],"manual":true,"capex_k":400,"heads":3},"System test":{"n":1,"t":[180,240,360],"mtbf":80,"mttr":4,"yield":0.92,"on_fail":"Troubleshoot","capex_k":900,"heads":2,"fail_back_to":"AUR assembly"},"Troubleshoot":{"n":1,"t":[240,480,960],"manual":true,"capex_k":100,"heads":1},"Paint + cure":{"n":1,"batch":4,"t":[300,360,420],"capex_k":600,"heads":1},"Final inspect + canister":{"n":1,"t":[120,150,200],"manual":true,"capex_k":80,"heads":1}},"routing":[{"parallel":[["Guidance section build"],["Control section build"],["Propulsion receiving"]]},"AUR assembly","System test","Paint + cure","Final inspect + canister"],"shortages":[{"name":"Sole-source propulsion deliveries late","mtbf_h":120,"dur_h":24,"blocks":["Propulsion receiving"]}],"scenarios":[{"name":"A. Baseline (2 shifts)","changes":{}},{"name":"B. Add 3rd shift","changes":{"hours_per_day":24}},{"name":"C. B + 2nd system test stand","changes":{"hours_per_day":24,"stations.System test.n":2}},{"name":"D. C + 3rd AUR assembly bay","changes":{"hours_per_day":24,"stations.System test.n":2,"stations.AUR assembly.n":3}},{"name":"E. D + 4th guidance bench + 3rd control bench","changes":{"hours_per_day":24,"stations.System test.n":2,"stations.AUR assembly.n":3,"stations.Guidance section build.n":4,"stations.Control section build.n":3}},{"name":"F. E + qualify 2nd propulsion source","changes":{"hours_per_day":24,"stations.System test.n":2,"stations.AUR assembly.n":3,"stations.Guidance section build.n":4,"stations.Control section build.n":3,"shortages.0.mtbf_h":400}},{"name":"G. 3rd shift + 2nd test stand + 4th guidance bench","changes":{"hours_per_day":24,"stations.System test.n":2,"stations.Guidance section build.n":4}}],"labor_k_per_head_month":10,"dual_source_k_per_month":60,"yield_k_per_point_month":8,"calendar":{"shifts":2,"hours_per_shift":8,"planned_downtime_pct":0,"days_per_week":4.85,"absenteeism_pct":3}},"aero":{"line":"Aerostructure fuselage panel subassembly","description":"Fictional example. Fits aircraft OEMs and aerostructure suppliers. Automation cell, sealant cure staging, NDI inspection with MRB rework. All numbers are placeholders.","hours_per_day":16,"days_per_month":21,"wip_cap":40,"target_per_month":500,"stations":{"Skin trim + drill (CNC)":{"n":1,"t":[35,40,50],"mtbf":50,"mttr":2,"capex_k":1500,"heads":1},"Stringer/frame kitting":{"n":2,"t":[50,60,80],"manual":true,"capex_k":20,"heads":1},"Robotic drill + fasten":{"n":1,"t":[45,55,70],"mtbf":30,"mttr":2,"capex_k":3000,"heads":1,"move_min":15,"buffer":4},"Sealant application":{"n":2,"t":[60,75,95],"manual":true,"capex_k":30,"heads":1},"Sealant cure staging":{"n":2,"batch":8,"t":[480,480,540],"capex_k":200,"heads":0.25},"NDI inspection":{"n":1,"t":[30,40,55],"yield":0.9,"on_fail":"MRB rework","capex_k":250,"heads":1,"move_min":15,"buffer":4},"MRB rework":{"n":1,"t":[60,120,240],"manual":true,"capex_k":20,"heads":1},"Final inspect + ship":{"n":1,"t":[25,30,40],"manual":true,"capex_k":20,"heads":1}},"routing":[{"parallel":[["Skin trim + drill (CNC)"],["Stringer/frame kitting"]]},"Robotic drill + fasten","Sealant application","Sealant cure staging","NDI inspection","Final inspect + ship"],"shortages":[{"name":"Fastener shortage","mtbf_h":60,"dur_h":6,"blocks":["Robotic drill + fasten"]}],"scenarios":[{"name":"A. Baseline (2 shifts)","changes":{}},{"name":"B. 2nd robotic cell","changes":{"stations.Robotic drill + fasten.n":2}},{"name":"C. B + 2nd NDI tech","changes":{"stations.Robotic drill + fasten.n":2,"stations.NDI inspection.n":2}},{"name":"D. C + TPM on CNC & robot (MTTR halved)","changes":{"stations.Robotic drill + fasten.n":2,"stations.NDI inspection.n":2,"stations.Robotic drill + fasten.mttr":1,"stations.Skin trim + drill (CNC).mttr":1}},{"name":"E. D + 3rd shift","changes":{"stations.Robotic drill + fasten.n":2,"stations.NDI inspection.n":2,"stations.Robotic drill + fasten.mttr":1,"stations.Skin trim + drill (CNC).mttr":1,"hours_per_day":24}},{"name":"F. Alt: 3rd shift only (no capex)","changes":{"hours_per_day":24}},{"name":"G. 2nd robotic cell + 3rd shift","changes":{"stations.Robotic drill + fasten.n":2,"hours_per_day":24}}],"labor_k_per_head_month":9,"dual_source_k_per_month":30,"yield_k_per_point_month":5,"calendar":{"shifts":2,"hours_per_shift":8,"planned_downtime_pct":0,"days_per_week":4.85,"absenteeism_pct":3}}}</script>
+<script>
+{
+const CONFIG = { author: '', email: 'rjeyara@ncsu.edu', github: '' };
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = n => Number.isFinite(n) ? Math.round(n).toLocaleString('en-US') : '–';
+const usd = d => '$' + Math.round(d).toLocaleString('en-US');
+const money = k => (k < 0 ? '−$' : '$') + (Math.abs(k) >= 1000 ? (Math.abs(k) / 1000).toFixed(1) + 'M' : Math.round(Math.abs(k)) + 'k');
+const clone = o => JSON.parse(JSON.stringify(o));
+const q = (arr, p) => { const a = [...arr].sort((x, y) => x - y); if (!a.length) return NaN; const i = (a.length - 1) * p, lo = Math.floor(i), hi = Math.ceil(i); return a[lo] + (a[hi] - a[lo]) * (i - lo); };
+const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
+const numv = (v, d) => { if (v == null || v === '') return d; const x = parseFloat(String(v).replace(/[$,%\s]/g, '')); return Number.isFinite(x) ? x : d; };
+const msg = (id, cls, text) => { $(id).innerHTML = text ? `<span class="${cls}">${esc(text)}</span>` : ''; };
+
+const ic = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+function stIcon(n) {
+  const s = n.toLowerCase();
+  return /test|inspect|ndi|check|qa\b/.test(s) ? 'circle-check' : /oven|cure|autoclave|heat|paint/.test(s) ? 'flame' : /pack|ship|canister|tube|crate/.test(s) ? 'package'
+    : /rework|troubleshoot|mrb|repair/.test(s) ? 'refresh' : /robot|automat/.test(s) ? 'robot' : /cnc|drill|machin|trim|mill|lathe|weld/.test(s) ? 'tool'
+    : /avionic|harness|electr|board|guidance|control|wire|cable|pcb/.test(s) ? 'cpu' : /layup|composite|airframe|skin|stringer|seal|bond|panel/.test(s) ? 'layers-intersect'
+    : /receiv|kit|supply|incoming|propulsion/.test(s) ? 'truck-delivery' : /assembl|aur|final|install|build/.test(s) ? 'hammer' : 'settings-2';
+}
+const LINE_ICONS = { uas: 'drone', msl: 'rocket', aero: 'plane', custom: 'building-factory-2' };
+const SRC = $('engineSrc').textContent;
+const ENG = new Function(SRC + '; return { compile, sim, runMany };')();
+const SAMPLES = JSON.parse($('linesData').textContent);
+const LINE_LABELS = { uas: 'Drone', msl: 'Missile', aero: 'Airframe' };
+
+const WORKER_SRC = SRC + `
+self.onmessage = e => {
+  const { id, p, o } = e.data;
+  try {
+    const c = compile(p);
+    let last = 0;
+    const res = runMany(c, o, f => { if (f - last > 0.08 || f === 1) { last = f; self.postMessage({ id, prog: f }); } });
+    self.postMessage({ id, res });
+  } catch (err) { self.postMessage({ id, error: err.message }); }
+};`;
+const WURL = URL.createObjectURL(new Blob([WORKER_SRC], { type: 'text/javascript' }));
+class Runner {
+  constructor() { this.n = 0; this.w = null; }
+  run(p, o, onProg) {
+    if (this.w) this.w.terminate();
+    this.w = new Worker(WURL);
+    const id = ++this.n;
+    return new Promise((res, rej) => {
+      this.w.onmessage = e => {
+        if (e.data.id !== id) return;
+        if (e.data.prog != null) { onProg && onProg(e.data.prog); return; }
+        if (e.data.error) rej(new Error(e.data.error)); else res(e.data.res);
+      };
+      this.w.onerror = e => rej(new Error(e.message || 'Simulation failed'));
+      this.w.postMessage({ id, p, o });
+    });
+  }
+}
+const mainRun = new Runner(), bgRun = new Runner(), verRun = new Runner();
+let bgToken = 0;
+
+const applyChanges = (base, ch) => {
+  const c = clone(base);
+  for (const [k, v] of Object.entries(ch || {})) {
+    const ps = k.split('.'); let t = c;
+    for (const p of ps.slice(0, -1)) { t = Array.isArray(t) ? t[+p] : t[p]; if (t == null) throw new Error('Scenario key not found: ' + k); }
+    const last = ps[ps.length - 1];
+    if (Array.isArray(t)) t[+last] = v; else t[last] = v;
+  }
+  return c;
+};
+
+let MODE = 'simple'; try { MODE = localStorage.getItem('ratelab-mode') || 'simple'; } catch (e) {}
+const eng = () => MODE === 'eng';
+const S = { key: 'uas', base: null, p: null, learn: false, hist: [], run: null, plans: [], rec: null, custom: null, saved: {} };
+const lines = () => { const o = { ...SAMPLES }; if (S.custom) o.custom = S.custom; return o; };
+const fp = o => { const t = JSON.stringify(o); let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return h; };
+const SAMPLE_FP = Object.fromEntries(Object.entries(SAMPLES).map(([k, v]) => [k, fp(v)]));
+const snapshot = () => ({ key: S.key, p: S.p, learn: S.learn, custom: S.custom, saved: S.saved, fp: SAMPLE_FP[S.key] ?? null });
+function save() { try { localStorage.setItem('ratelab-v2', JSON.stringify(snapshot())); } catch (e) {} }
+window.claude?.hot?.snapshot?.(snapshot);
+
+const cal = p => Object.assign({ hours_per_shift: 8, planned_downtime_pct: 0, days_per_week: +(p.days_per_month * 12 / 52).toFixed(2) }, p.calendar || {});
+const shiftHours = p => { const c = cal(p); return c.hours_per_shift * (1 - c.planned_downtime_pct / 100); };
+const otOf = p => +((p.calendar || {}).overtime_hours_per_day || 0);
+const shiftsOf = p => (p.hours_per_day - otOf(p)) / shiftHours(p);
+const hasPlan = p => Array.isArray(p.demand) && p.demand.length > 1;
+const demandArr = p => hasPlan(p) ? p.demand.slice(0, 24).map(Number) : Array(6).fill(+p.target_per_month);
+const takt = p => p.hours_per_day * 60 * p.days_per_month / p.target_per_month;
+
+function monthlyCost(p, base) {
+  const shifts = shiftsOf(p) + 1.5 * otOf(p) / (cal(p).hours_per_shift || 8), lab = p.labor_k_per_head_month ?? 9;
+  let k = 0;
+  for (const [nm, s] of Object.entries(p.stations)) {
+    k += s.n * (s.heads ?? 1) * shifts * lab + s.n * (s.capex_k || 0) / 36;
+    const b = base.stations[nm];
+    if (b && s.yield != null && b.yield != null && s.yield > b.yield) k += (s.yield - b.yield) * 100 * (p.yield_k_per_point_month ?? 4);
+  }
+  (p.shortages || []).forEach((h, i) => { const b = (base.shortages || [])[i]; if (b && h.mtbf_h > b.mtbf_h) k += p.dual_source_k_per_month ?? 25; });
+  return k;
+}
+const addedCost = p => monthlyCost(p, S.base) - monthlyCost(S.base, S.base);
+
+function stationWork(p) {
+  const st = p.stations, w = {}, inRoute = new Set();
+  const walk = r => r.forEach(x => typeof x === 'string' ? inRoute.add(x) : x.parallel.forEach(walk));
+  walk(p.routing);
+  const prods = (p.products || []).filter(x => +x.share > 0), tot = prods.reduce((a, x) => a + +x.share, 0) || 1;
+  const fac = n => prods.length ? prods.reduce((a, x) => a + +x.share / tot * +((x.station_factors || {})[n] ?? x.time_factor ?? 1), 0) : 1;
+  const pChange = prods.length > 1 ? (1 - prods.reduce((a, x) => a + (+x.share / tot) ** 2, 0)) / Math.max(1, +p.mix_batch || 1) : 0;
+  const C = p.calendar || {}, staffArr = Array.isArray(C.shift_staffing) ? C.shift_staffing.map(v => +v > 1 ? +v / 100 : +v) : null;
+  const avail = (staffArr ? staffArr.reduce((a, b) => a + b, 0) / staffArr.length : 1) * (1 - (+C.absenteeism_pct || 0) / 100);
+  const supply = {}; (p.shortages || []).forEach(h => h.blocks.forEach(b => { supply[b] = (supply[b] ?? 1) * (h.mtbf_h / (h.mtbf_h + h.dur_h)); }));
+  for (const n in st) w[n] = 0;
+  for (const [n, s] of Object.entries(st)) {
+    if (!inRoute.has(n)) continue;
+    const m = (s.t[0] + s.t[1] + s.t[2]) / 3, A = s.mtbf ? s.mtbf / (s.mtbf + s.mttr) : 1;
+    let v = (m * fac(n) + (+s.setup_min || 0) * pChange) / (s.batch || 1) / A / ((s.heads ?? 1) > 0 ? avail : 1) / (supply[n] ?? 1);
+    if (s.yield != null && s.yield < 1) {
+      v /= s.yield;
+      const r = st[s.on_fail];
+      if (r && s.on_fail !== n) { const rm = (r.t[0] + r.t[1] + r.t[2]) / 3, rA = r.mtbf ? r.mtbf / (r.mtbf + r.mttr) : 1; w[s.on_fail] += rm / rA * (1 - s.yield) / s.yield; }
+    }
+    w[n] += v;
+  }
+  for (const [n, s] of Object.entries(st)) if (s.fail_back_to && s.yield != null && s.yield < 1) {
+    const order = []; const walk2 = r => r.forEach(x => typeof x === 'string' ? order.push(x) : x.parallel.forEach(walk2)); walk2(p.routing);
+    const a = order.indexOf(s.fail_back_to), b = order.indexOf(n), extra = (1 - s.yield) / s.yield;
+    if (a >= 0 && b > a) for (const m2 of order.slice(a, b)) w[m2] += w[m2] * extra;
+  }
+  return w;
+}
+const effLoad = p => { const w = stationWork(p), o = {}; for (const n in w) o[n] = w[n] / p.stations[n].n; return o; };
+
+function capPlan(p, uOver) {
+  const D = demandArr(p), avail = p.hours_per_day * 60 * p.days_per_month, u = uOver || (p.planning_util_pct ?? 85) / 100, w = stationWork(p), sh = shiftsOf(p);
+  return Object.entries(p.stations).map(([n, s]) => {
+    const req = D.map(d => Math.max(1, Math.ceil(w[n] * d / (avail * u) - 1e-9)));
+    const need = Math.max(...req), add = Math.max(0, need - s.n), first = req.findIndex(r => r > s.n), lead = +s.lead_months || 0;
+    return { n, have: s.n, req, need, add, first, lead, orderBy: first < 0 ? null : first - lead, capex: add * (+s.capex_k || 0), ppl: add * (s.heads ?? 1) * sh };
+  });
+}
+function wipNeeded(p) {
+  const flow = S.run && S.run.flow ? S.run.flow : Object.values(p.stations).reduce((a, s) => a + (s.t[0] + s.t[1] + s.t[2]) / 3, 0) * 3;
+  const rate = Math.max(...demandArr(p)) / (p.days_per_month * p.hours_per_day * 60);
+  return Math.max(p.wip_cap, Math.ceil(rate * flow * 1.25));
+}
+function capConfig(p) { const q2 = clone(p); capPlan(q2).forEach(r => { q2.stations[r.n].n = Math.max(r.have, r.need); }); q2.wip_cap = wipNeeded(p); return q2; }
+const whenTxt = r => !r.add ? '–' : r.lead ? (r.orderBy <= 0 ? `Order now (${r.lead} month lead time)` : `Order by month ${r.orderBy}, needed month ${r.first + 1}`) : `Needed by month ${r.first + 1}`;
+
+function renderLineSeg() {
+  const L = lines();
+  $('lineSeg').innerHTML = Object.keys(L).map(k => `<button data-k="${k}" aria-pressed="${k === S.key}">${ic(LINE_ICONS[k] || 'building-factory-2')}<span>${esc(k === 'custom' ? 'Your line' : LINE_LABELS[k])}</span></button>`).join('');
+  $('lineSeg').querySelectorAll('button').forEach(b => b.onclick = () => loadLine(b.dataset.k));
+}
+function renderControls() {
+  const p = S.p;
+  $('shiftSeg').querySelectorAll('button').forEach(b => { const s = +b.dataset.s; b.setAttribute('aria-pressed', Math.abs(shiftsOf(p) - s) < 0.02); b.disabled = s * shiftHours(p) > 24.001; });
+  const hasSh = (p.shortages || []).length > 0;
+  $('swDual').style.display = hasSh ? '' : 'none';
+  const dual = hasSh && p.shortages.some((h, i) => S.base.shortages && S.base.shortages[i] && h.mtbf_h > S.base.shortages[i].mtbf_h);
+  $('swDual').setAttribute('aria-checked', dual);
+  $('swLearn').setAttribute('aria-checked', S.learn);
+  const absP = +((p.calendar || {}).absenteeism_pct || 0);
+  if (document.activeElement !== $('rAbs')) $('rAbs').value = Math.round(absP); $('rAbsV').textContent = Math.round(absP) + '%';
+  $('otSeg').querySelectorAll('button').forEach(b => { const o = +b.dataset.o; b.setAttribute('aria-pressed', Math.abs(otOf(p) - o) < 0.01); b.disabled = (p.hours_per_day - otOf(p)) + o > 24.001; });
+  const util = S.run ? S.run.util : null, bn = S.run ? S.run.bn : -1;
+  $('stations').innerHTML = Object.entries(p.stations).map(([n, s], i) => {
+    const u = util && util[i] != null ? Math.round(util[i] * 100) : null;
+    return `<div class="stn"><div><div class="nm">${ic(stIcon(n))}${esc(n)}</div><div class="u num" style="color:${i === bn ? 'var(--hot)' : 'var(--mut)'}">${u == null ? '&nbsp;' : u + '% busy' + (i === bn ? (eng() ? ' · bottleneck' : ' · slowing the line') : '')}</div></div>
+<div class="stp"><button data-i="${i}" data-d="-1" aria-label="Remove one from ${esc(n)}">−</button><span class="num">${s.n}${s.batch > 1 ? '<small class="mut"> ×' + s.batch + '</small>' : ''}</span><button data-i="${i}" data-d="1" aria-label="Add one to ${esc(n)}">+</button></div>
+${s.yield != null && s.on_fail ? `<div class="yl"><label for="y${i}">First-pass yield</label><input type="range" id="y${i}" data-i="${i}" min="50" max="100" step="1" value="${Math.round(s.yield * 100)}"><span class="num" style="color:var(--ink);min-width:38px;text-align:right">${Math.round(s.yield * 100)}%</span></div>` : ''}</div>`;
+  }).join('');
+  const names = Object.keys(p.stations);
+  $('stations').querySelectorAll('.stp button').forEach(b => b.onclick = () => {
+    const v = S.p.stations[names[+b.dataset.i]].n + +b.dataset.d;
+    if (v < 1 || v > 60) return;
+    S.lastAction = S.run ? { station: names[+b.dataset.i], d: +b.dataset.d, out: S.run.med, bn: Object.keys(S.run.p.stations)[S.run.bn], p: S.run.p, rate: true } : null;
+    change(p => { p.stations[names[+b.dataset.i]].n = v; });
+  });
+  $('stations').querySelectorAll('input[type=range]').forEach(r => {
+    r.oninput = () => { r.nextElementSibling.textContent = r.value + '%'; };
+    r.onchange = () => change(p => { p.stations[names[+r.dataset.i]].yield = r.value / 100; });
+  });
+  $('lineNote').textContent = S.key === 'custom' ? 'Your line, built from your data' : 'Sample line with illustrative numbers';
+}
+
+function change(fn, rerunPlans) {
+  S.hist.push(JSON.stringify(S.p));
+  if (S.hist.length > 60) S.hist.shift();
+  fn(S.p);
+  save(); renderControls(); renderJson(); renderCapacity(); runMain();
+  if (rerunPlans) runPlans();
+}
+
+async function runMain() {
+  const p = clone(S.p), M = Math.min(24, demandArr(p).length), reps = M > 12 ? 20 : 30;
+  $('prog').style.width = '0'; $('prog').parentNode.classList.remove('done');
+  $('status').textContent = `Simulating ${reps} runs of ${M} months…`;
+  try {
+    const res = await mainRun.run(p, { months: M, reps, dual: false, learn: S.learn, warm: 0, demand: hasPlan(p) ? demandArr(p) : null }, f => { $('prog').style.width = (f * 100).toFixed(0) + '%'; });
+    const last = res.months[res.months.length - 1];
+    const bn = res.util.indexOf(Math.max(...res.util));
+    const thr = hasPlan(p) ? 0.97 : 1;
+    S.run = { p, res, last, bn, util: res.util, reps, flow: res.flow, med: q(last, .5), hit: last.filter(v => v >= p.target_per_month * thr).length / last.length, D: demandArr(p).slice(0, M), medM: res.months.map(m => q(m, .5)) };
+    $('prog').parentNode.classList.add('done');
+    drawAll();
+  } catch (e) {
+    if (e.message) $('status').textContent = 'Could not simulate this line: ' + e.message;
+  }
+}
+
+function drawAll() {
+  const R = S.run; if (!R) return;
+  const p = R.p, names = Object.keys(p.stations), bnName = names[R.bn], tg = p.target_per_month, plan = hasPlan(p), M = R.medM.length;
+  $('kOutL').textContent = eng() ? 'Units per month' : 'We can build a month';
+  $('kHitL').textContent = eng() ? 'Chance of hitting it' : 'Chance we hit it';
+  $('kTaktL').textContent = eng() ? 'Takt, min per unit' : 'Minutes allowed per unit';
+  $('kOut').textContent = fmt(R.med);
+  $('kTgt').textContent = fmt(tg);
+  $('kTgtL').textContent = plan ? (eng() ? 'Final rate in plan' : 'We need a month, by the end') : (eng() ? 'Target rate' : 'We need a month');
+  $('kHit').textContent = Math.round(R.hit * 100) + '%';
+  $('kHit').style.color = R.hit >= .9 ? 'var(--acc)' : R.hit > 0 ? 'var(--ink)' : 'var(--hot)';
+  $('kTakt').textContent = takt(p).toFixed(1);
+  $('rampTitle').textContent = eng() ? (plan ? `Monthly output against your rate plan, ${M} months` : 'Monthly output over six months') : (plan ? 'Units built each month vs the plan' : 'Units built each month');
+  if (!eng()) $('rampSub').textContent = 'Blue line is the likely result. The shaded band covers good and bad months. Dashed line is what we need.' + (plan ? ' Red dots are months that fall short.' : '');
+  else $('rampSub').textContent = plan ? `Work is released to follow the plan. Line is the median of ${R.reps} runs, band is the 10th to 90th percentile` : `Line is the median of ${R.reps} simulated runs, band is the 10th to 90th percentile`;
+  const bnHtml = `<span style="color:var(--hot)">${esc(bnName)}</span>`, u = Math.round(R.util[R.bn] * 100), pct = Math.round(R.med / tg * 100);
+  const sh = (p.shortages || []).map(h => ({ h, f: h.dur_h / (h.mtbf_h + h.dur_h) })).sort((a, b) => b.f - a.f)[0];
+  const supplyBound = sh && R.util[R.bn] < 0.8 && R.hit < 0.9;
+  R.supplyBound = supplyBound; R.worstShort = sh;
+  const bnPhrase = eng() ? `${bnHtml} is the bottleneck, ${u}% busy or down. Add capacity there first.` : `${bnHtml} is slowing the whole line. It's busy ${u}% of the time.`;
+  const watch = eng() ? 'The next constraint is' : 'The station to watch is';
+  const supplyMsg = supplyBound ? `Supply is the limit, not capacity: no station is more than ${u}% busy, but stations sit idle waiting for parts. Biggest risk: <span style="color:var(--hot)">${esc(sh.h.name)}</span>, missing about ${Math.round(sh.f * 100)}% of the time. Try the dual-source switch or a safety stock.` : '';
+  if (plan) {
+    const behind = R.medM.findIndex((v, i) => v < R.D[i] * 0.97);
+    const totD = R.D.reduce((a, b) => a + b, 0), rawShort = totD - R.medM.reduce((a, b) => a + b, 0), short = rawShort > totD * 0.01 ? rawShort : 0;
+    $('status').innerHTML = behind < 0 && R.hit >= .9
+      ? `Keeps up with the rate plan every month, ending at ${fmt(R.med)} a month. ${watch} ${bnHtml}.`
+      : behind < 0
+        ? `Meets the plan on average, but hits the final rate in only ${Math.round(R.hit * 100)}% of ${eng() ? 'runs' : 'months'}. ${bnPhrase}`
+        : `Falls behind the rate plan in month ${behind + 1}${short ? ` and is ${fmt(short)} units short after ${M} months` : ''}. ` + (supplyMsg || bnPhrase);
+    $('sched').innerHTML = R.medM.map((v, i) => { const ok = v >= R.D[i] * 0.97; return `<div class="${ok ? '' : 'bad'}"><span class="mut">Month ${i + 1}</span><b class="num">${fmt(v)}</b><span class="mut num">of ${fmt(R.D[i])}</span></div>`; }).join('') + `<div class="${short > 0 ? 'bad' : ''}"><span class="mut">Backlog</span><b class="num">${fmt(short)}</b><span class="mut">units</span></div>`;
+    $('sched').hidden = false;
+  } else {
+    const first = R.res.months.findIndex(m => q(m, .5) >= tg);
+    $('status').innerHTML = R.hit >= .9
+      ? `On target: ${fmt(R.med)} a month, ${pct}% of target${S.learn && first > 0 ? `, reached in month ${first + 1}` : ''}. ${watch} ${bnHtml}.`
+      : (eng() ? `${pct}% of target. ` : `The line makes ${fmt(R.med)} a month, ${pct}% of what we need. `) + (supplyMsg || bnPhrase);
+    $('sched').hidden = true;
+  }
+  const behindM = plan ? R.medM.findIndex((v, i) => v < R.D[i] * 0.97) : -1;
+  const state = plan ? (behindM >= 0 ? ['bad', 'Behind'] : R.hit >= .9 ? ['ok', 'On track'] : ['warn', 'At risk']) : (R.hit >= .9 ? ['ok', 'On track'] : R.hit >= .5 ? ['warn', 'At risk'] : ['bad', 'Behind']);
+  let hint = '';
+  const A = S.lastAction; S.lastAction = null;
+  if (A && A.rate && JSON.stringify(Object.keys(A.p.stations)) === JSON.stringify(names)) {
+    const gain = R.med - A.out;
+    if (A.d > 0 && gain < Math.max(2, A.out * 0.01) && A.station !== A.bn) hint = eng() ? ` Adding at ${esc(A.station)} didn't raise output: it isn't the constraint, so the time it saves is a mirage.` : ` Adding at ${esc(A.station)} didn't help, because it isn't the station slowing the line.`;
+    else if (A.d > 0 && gain >= Math.max(2, A.out * 0.01)) hint = ` Adding at ${esc(A.station)} raised output by about ${fmt(gain)} a month.`;
+  }
+  $('status').innerHTML = `<span class="pill ${state[0]}">${state[1]}</span>` + $('status').innerHTML + (hint ? `<span class="mut">${hint}</span>` : '');
+  const days = R.flow / (p.hours_per_day * 60), wipAvg = R.med / (p.days_per_month * p.hours_per_day * 60) * R.flow;
+  $('flowLine').textContent = R.flow ? (eng() ? `Average flow time ${days < 1 ? (R.flow / 60).toFixed(1) + ' operating hours' : days.toFixed(1) + ' working days'}, about ${fmt(wipAvg)} units in work-in-process (Little's law: WIP = throughput × flow time).` : `A unit takes about ${days < 1 ? Math.max(1, Math.round(R.flow / 60)) + ' working hours' : days.toFixed(1) + ' working days'} from the first station to the last, with about ${fmt(wipAvg)} units in the line at once.`) : '';
+  renderControls();
+  drawRamp(); drawBalance(); renderNext(); renderCapacity(); drawMap();
+  if (eng()) runSens();
+}
+
+const sensRun = new Runner(); let sensToken = 0, sensKey = '';
+async function runSens() {
+  const p = clone(S.p), key = JSON.stringify([p.stations, p.hours_per_day, p.shortages, p.target_per_month]);
+  if (key === sensKey) return;
+  const token = ++sensToken; sensKey = key;
+  $('sens').innerHTML = '<p class="mut" style="font-size:14px">Running the check…</p>';
+  const o = { months: 1, reps: 16, dual: false, learn: false, warm: 2 };
+  try {
+    const base = mean((await sensRun.run(p, o)).months[0]); if (token !== sensToken) return;
+    const rows = [];
+    for (const [n, s] of Object.entries(p.stations)) {
+      const q = clone(p); q.stations[n].t = s.t.map(x => x * 1.1);
+      const v = mean((await sensRun.run(q, o)).months[0]); if (token !== sensToken) return;
+      rows.push({ label: n, d: v - base });
+      if (s.yield != null && s.yield < 1) {
+        const q2 = clone(p); q2.stations[n].yield = Math.max(0.5, s.yield - 0.05);
+        const v2 = mean((await sensRun.run(q2, o)).months[0]); if (token !== sensToken) return;
+        rows.push({ label: `${n} yield`, d: v2 - base });
+      }
+    }
+    rows.sort((a, b) => a.d - b.d);
+    const mx = Math.max(1, ...rows.map(r => Math.abs(r.d)));
+    $('sens').innerHTML = rows.slice(0, 8).map(r => { const real = Math.abs(r.d) >= base * 0.015; return `<div class="bal"><span style="color:${real ? 'var(--ink)' : 'var(--mut)'};overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(r.label)}">${esc(r.label)}</span><div class="t"><i style="width:${(Math.abs(r.d) / mx * 100).toFixed(1)}%;background:${real ? 'var(--hot)' : '#5f5f66'};opacity:${real ? .85 : .6}"></i></div><span class="num" style="text-align:right;color:${real ? 'var(--hot)' : 'var(--mut)'}">${real ? (r.d > 0 ? '+' : '−') + fmt(Math.abs(r.d)) : '≈ 0'}</span></div>`; }).join('') + `<p class="mut" style="font-size:13px;margin-top:6px">Change in units a month from ${fmt(base)}. ≈ 0 means the change is within simulation noise (under 1.5%), so that input barely matters right now.</p>`;
+  } catch (e) { if (token === sensToken) $('sens').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; }
+}
+
+function mapLayout(p) {
+  const nodes = {}, edges = []; let col = 0, prev = [];
+  for (const step of p.routing) {
+    if (typeof step === 'string') { nodes[step] = { c: col, r: 0 }; prev.forEach(f => edges.push([f, step])); prev = [step]; col++; }
+    else {
+      const k = step.parallel.length, ends = [];
+      step.parallel.forEach((b, bi) => { const r = bi - (k - 1) / 2; b.forEach((n, j) => { nodes[n] = { c: col + j, r }; if (j) edges.push([b[j - 1], n]); else prev.forEach(f => edges.push([f, n])); }); ends.push(b[b.length - 1]); });
+      prev = ends; col += Math.max(...step.parallel.map(b => b.length));
+    }
+  }
+  const rMax = Math.max(...Object.values(nodes).map(x => x.r));
+  for (const [n, s] of Object.entries(p.stations)) if (s.on_fail && s.on_fail !== n && nodes[n] && !nodes[s.on_fail]) { nodes[s.on_fail] = { c: nodes[n].c, r: rMax + 1.1 }; edges.push([n, s.on_fail, 'rw']); }
+  return { nodes, edges, cols: col };
+}
+function drawMap() {
+  const box = $('lmap'); if (!S.p || !box) return;
+  const p = S.p, L = mapLayout(p), names = Object.keys(p.stations);
+  const R = S.run && JSON.stringify(Object.keys(S.run.p.stations)) === JSON.stringify(names) ? S.run : null;
+  const bn = R ? names[R.bn] : null, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const avail = box.parentNode.clientWidth || 900, padX = 34, gap = 30, nh = 66, rowH = 92;
+  const nw = Math.max(104, Math.min(168, (avail - padX * 2 - gap * (L.cols - 1)) / L.cols));
+  const W = Math.max(avail, padX * 2 + L.cols * nw + gap * (L.cols - 1));
+  const rs = Object.values(L.nodes).map(x => x.r), rMin = Math.min(...rs), H = 22 + (Math.max(...rs) - rMin) * rowH + nh + 10;
+  const used = padX * 2 + L.cols * nw + gap * (L.cols - 1), off = Math.max(0, (W - used) / 2);
+  const pos = {}; for (const n in L.nodes) pos[n] = { x: off + padX + L.nodes[n].c * (nw + gap), y: 18 + (L.nodes[n].r - rMin) * rowH };
+  box.style.width = W + 'px'; box.style.height = H + 'px';
+  let svg = `<svg class="mapsvg" width="${W}" height="${H}" aria-hidden="true">`;
+  L.edges.forEach(([a, b, kind]) => {
+    const A = pos[a], B = pos[b];
+    if (kind === 'rw') { const x = A.x + nw / 2; svg += `<path d="M${x - 9},${A.y + nh} L${x - 9},${B.y}" class="e rw"/><path d="M${x + 9},${B.y} L${x + 9},${A.y + nh}" class="e rw"/>`; return; }
+    const x1 = A.x + nw, y1 = A.y + nh / 2, x2 = B.x, y2 = B.y + nh / 2, mx = (x1 + x2) / 2, d = `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`;
+    svg += `<path d="${d}" class="e"/>`;
+    if (!still) for (let k = 0; k < 2; k++) svg += `<circle r="3.2" class="dot"><animateMotion dur="2.6s" begin="${k * 1.3}s" repeatCount="indefinite" path="${d}"/></circle>`;
+  });
+  let html = svg + '</svg>';
+  for (const n in pos) {
+    const st = p.stations[n], i = names.indexOf(n), u = R ? R.util[i] : null;
+    const cls = n === bn ? 'hot' : u == null ? 'calm' : u >= .9 ? 'full' : u >= .7 ? 'warm' : 'calm';
+    html += `<div class="mn ${cls}" style="left:${pos[n].x}px;top:${pos[n].y}px;width:${nw}px;height:${nh}px" title="${esc(n)}${u != null ? ', ' + Math.round(u * 100) + '% busy' : ''}">${n === bn ? `<span class="mtag">${eng() ? 'Bottleneck' : 'Slowest'}</span>` : ''}<div class="mi">${ic(stIcon(n))}<b class="num">${st.n}${st.batch > 1 ? ' × ' + st.batch : ''}</b></div><span class="mnm">${esc(n)}</span>${u != null ? `<span class="mu"><i style="width:${Math.min(100, u * 100).toFixed(0)}%"></i></span>` : ''}</div>`;
+    if (n === bn) html += `<div class="queue" style="left:${pos[n].x - 22}px;top:${pos[n].y + nh / 2 - 15}px">${'<i></i>'.repeat(6)}</div>`;
+  }
+  box.innerHTML = html;
+  $('mapName').textContent = p.line || 'Your line';
+  box.setAttribute('aria-label', `Picture of ${p.line || 'your line'}: ${names.map((n, i) => n + (R ? ' ' + Math.round(R.util[i] * 100) + '% busy' : '')).join(', ')}${bn ? '. Slowest station: ' + bn : ''}.`);
+}
+const mapObs = new ResizeObserver(() => drawMap()); mapObs.observe($('lmap').parentNode);
+
+function renderNext() {
+  const R = S.run; if (!R) return;
+  const p = R.p, names = Object.keys(p.stations), bn = names[R.bn], u = Math.round(R.util[R.bn] * 100), items = [];
+  const cp = capPlan(p).filter(r => r.add > 0).sort((a, b) => (a.lead ? a.orderBy : a.first) - (b.lead ? b.orderBy : b.first));
+  const one = n => n > 1 ? n + ' crews or machines' : '1 crew or machine';
+  if (R.supplyBound && R.worstShort) items.push(`Fix the supply of <b>${esc(R.worstShort.h.name)}</b>. It's missing about ${Math.round(R.worstShort.f * 100)}% of the time, and stations stop while they wait. Ask purchasing about a second supplier or keeping extra stock.`);
+  const perHour = R.med / (p.days_per_month * p.hours_per_day);
+  const protect = `Keep <b>${esc(bn)}</b> running through breaks and shift changes, and keep a few units waiting in front of it so it never sits idle. Every hour it stops costs the whole line about ${perHour >= 10 ? fmt(perHour) : perHour.toFixed(1)} units.`;
+  if (R.hit >= .9) {
+    items.push(`The line makes the target. Keep an eye on <b>${esc(bn)}</b>: it's busy ${u}% of the time, so a bad week there slows everything.`);
+    if (!R.supplyBound) items.push(protect);
+    if (cp.length) items.push(`For room to absorb bad weeks, the capacity plan suggests ${cp.slice(0, 2).map(r => `${one(r.add)} at <b>${esc(r.n)}</b>`).join(' and ')}.`);
+  } else {
+    cp.slice(0, 3).forEach(r => items.push(`Add ${one(r.add)} at <b>${esc(r.n)}</b>${r.lead ? (r.orderBy <= 0 ? `. Order now: it takes ${r.lead} month${r.lead > 1 ? 's' : ''} to arrive` : `. Order by month ${r.orderBy}`) : hasPlan(p) ? ` by month ${r.first + 1}` : ''}.`));
+    const absP = +((p.calendar || {}).absenteeism_pct || 0), bs = p.stations[bn];
+    if (absP >= 5) items.push(`About ${absP}% of people are out on a typical shift. Cross-train a floater who can cover <b>${esc(bn)}</b> so it never stops for a missing person.`);
+    if (bs && bs.setup_min && (p.products || []).length > 1) items.push(`<b>${esc(bn)}</b> loses ${bs.setup_min} minutes every time the model changes. Build the same model more times in a row (now ${p.mix_batch || 1}) to cut changeovers.`);
+    const ys = Object.entries(p.stations).filter(([n, s]) => s.yield != null && s.yield < 0.9).sort((a, b) => a[1].yield - b[1].yield)[0];
+    if (ys) items.push(`Raise first-pass yield at <b>${esc(ys[0])}</b> (now ${Math.round(ys[1].yield * 100)}%). Every unit that fails is fixed and tested again, which eats time.`);
+    if (!R.supplyBound && items.length < 4) items.push(protect);
+    if (!items.length) items.push('Use the auto-plan in the Plans section to find the cheapest fix.');
+  }
+  $('next').innerHTML = items.slice(0, 4).map(t => `<li>${t}</li>`).join('');
+  $('nextBox').hidden = !items.length;
+}
+
+function niceStep(x) { const e = Math.pow(10, Math.floor(Math.log10(x))), f = x / e; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * e; }
+function drawRamp() {
+  const R = S.run, svg = $('ramp'); if (!R || !svg.clientWidth) return;
+  const W = svg.clientWidth, H = 250, l = 52, r = 18, t = 22, b = 30, plan = hasPlan(R.p);
+  const M = R.res.months.length, D = R.D, p10 = R.res.months.map(m => q(m, .1)), p50 = R.medM, p90 = R.res.months.map(m => q(m, .9));
+  const top = Math.max(...p90, ...D) * 1.12, step = niceStep(top / 4), ymax = Math.ceil(top / step) * step;
+  const X = i => l + (W - l - r) * (M === 1 ? .5 : i / (M - 1)), Y = v => t + (H - t - b) * (1 - v / ymax);
+  let g = '';
+  for (let v = 0; v <= ymax + 1e-9; v += step) g += `<line x1="${l}" x2="${W - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(255,255,255,.07)"/><text x="${l - 10}" y="${Y(v) + 4}" fill="#8e8e94" font-size="13" text-anchor="end">${fmt(v)}</text>`;
+  g += `<polygon points="${p90.map((v, i) => `${X(i)},${Y(v)}`).join(' ')} ${p10.map((v, i) => `${X(i)},${Y(v)}`).reverse().join(' ')}" fill="rgba(124,199,255,.16)"/>`;
+  const half = M > 1 ? (X(1) - X(0)) / 2 : (W - l - r) / 2;
+  const dpath = D.map((d, i) => `${i ? 'L' : 'M'}${i ? X(i) - half : l},${Y(d)} L${i < M - 1 ? X(i) + half : W - r},${Y(d)}`).join(' ');
+  const yT = Y(D[M - 1]), yM = Y(p50[M - 1]), near = Math.abs(yM - yT) < 24, ly = near ? (yM >= yT ? yT - 12 : yT + 20) : yT - 8;
+  g += `<path d="${dpath}" fill="none" stroke="#d6d6da" stroke-width="1.5" stroke-dasharray="6 4"/>`;
+  const tLabel = `<text x="${W - r - (near ? 14 : 0)}" y="${ly}" fill="#d6d6da" font-size="13" text-anchor="end" paint-order="stroke" stroke="#121214" stroke-width="5" stroke-linejoin="round">${plan ? (eng() ? 'Rate plan' : 'Plan') : (eng() ? 'Target' : 'We need')} ${fmt(D[M - 1])}</text>`;
+  g += `<polyline points="${p50.map((v, i) => `${X(i)},${Y(v)}`).join(' ')}" fill="none" stroke="#7cc7ff" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const every = Math.ceil(M / (W < 520 ? 4 : 7)), short = M > 7 || W < 520;
+  p50.forEach((v, i) => {
+    g += `<circle cx="${X(i)}" cy="${Y(v)}" r="${M > 12 ? 3 : 4.5}" fill="${v < D[i] * 0.97 ? '#ff8b6b' : '#7cc7ff'}" stroke="#121214" stroke-width="2"/>`;
+    if (i % every === 0 || (i === M - 1 && (M - 1) % every >= every / 2)) g += `<text x="${X(i)}" y="${H - 8}" fill="#8e8e94" font-size="13" text-anchor="${i === 0 ? 'start' : i === M - 1 ? 'end' : 'middle'}">${short ? 'M' : 'Month '}${i + 1}</text>`;
+  });
+  svg.innerHTML = g + tLabel;
+  svg.setAttribute('aria-label', `Monthly output, median of ${R.reps} runs: ${p50.map((v, i) => 'month ' + (i + 1) + ' ' + fmt(v) + ' against ' + fmt(D[i])).join(', ')}.`);
+}
+const rampObs = new ResizeObserver(() => drawRamp()); rampObs.observe($('ramp'));
+
+function drawBalance() {
+  const p = S.run.p, e = effLoad(p), tk = takt(p), vals = Object.values(e), mx = Math.max(...vals, tk) * 1.12, worst = Math.max(...vals);
+  $('balTitle').textContent = eng() ? 'Line balance' : 'Can each station keep up?';
+  $('balSub').textContent = eng() ? 'Workload per good unit at each station vs takt (dashed). Past the line means it can\'t keep up. The slowest station is solid.' : 'Each bar is the minutes of work a station puts into one good unit. Past the dashed line, that station can\'t keep up.';
+  $('balance').innerHTML = Object.entries(e).map(([n, v]) => {
+    const over = v > tk, top = v === worst, col = over ? 'var(--hot)' : 'var(--acc)', op = top ? 1 : over ? .42 : .6;
+    return `<div class="bal"><span style="color:${top || over ? 'var(--ink)' : 'var(--mut)'};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:${top ? 500 : 400}" title="${esc(n)}">${esc(n)}</span><div class="t"><i style="width:${(v / mx * 100).toFixed(1)}%;background:${col};opacity:${op}"></i><s style="left:${(tk / mx * 100).toFixed(1)}%"></s></div><span class="num" style="text-align:right;color:${top ? col : over ? 'var(--ink)' : 'var(--mut)'};font-weight:${top ? 500 : 400}">${v.toFixed(1)} min</span></div>`;
+  }).join('') + `<div class="bal" style="padding-top:2px"><span></span><span class="mut" style="font-size:13px">${eng() ? `Takt ${tk.toFixed(1)} min per unit at the ${hasPlan(p) ? 'final planned rate' : 'target rate'} = available minutes ÷ units` : `Dashed line: ${tk.toFixed(1)} minutes allowed per unit to make ${fmt(p.target_per_month)} a month. Solid bar: the slowest station.`}</span><span></span></div>`;
+}
+
+function renderCapacity() {
+  if (!S.p) return;
+  const p = S.p, rows = capPlan(p), D = demandArr(p), plan = hasPlan(p), adds = rows.filter(r => r.add > 0);
+  const ta = adds.reduce((a, r) => a + r.add, 0), tc = adds.reduce((a, r) => a + r.capex, 0), tp = adds.reduce((a, r) => a + r.ppl, 0);
+  const firstOrder = adds.length ? Math.min(...adds.map(r => r.lead ? r.orderBy : r.first)) : null;
+  const goal = plan ? 'The rate plan' : `Hitting ${fmt(p.target_per_month)} a month`;
+  $('capTitle').textContent = adds.length ? `${goal} needs ${ta} more machine${ta > 1 ? 's or crews' : ' or crew'} at ${adds.length} station${adds.length > 1 ? 's' : ''}` : `Current capacity covers ${plan ? 'the rate plan' : fmt(p.target_per_month) + ' a month'} on paper`;
+  if (document.activeElement !== $('capU')) $('capU').value = p.planning_util_pct ?? 85;
+  $('capSum').innerHTML = [[fmt(ta), 'Machines or crews to add'], [money(tc), 'Capex'], [fmt(tp), 'People to hire, all shifts'], [adds.length ? (firstOrder <= 0 ? 'Now' : 'Month ' + firstOrder) : '–', 'First order or hire']].map(([v, l]) => `<div><b class="num">${v}</b><span>${l}</span></div>`).join('');
+  const months = plan && eng();
+  const cols = months ? D.map((d, i) => `<th class="num">M${i + 1}<br><span class="mut">${fmt(d)}</span></th>`).join('') : '<th>Needed</th>';
+  const min0 = capPlan(p, 1).reduce((a, r) => a + r.add, 0), R = S.run && JSON.stringify(S.run.p.stations) === JSON.stringify(p.stations) && S.run.p.hours_per_day === p.hours_per_day ? S.run : null;
+  const maxU = R ? Math.round(Math.max(...R.util) * 100) : null;
+  $('capNote').textContent = !adds.length ? '' : R && R.hit >= .9
+    ? `The simulator already hits the target with today's setup, but some stations run up to ${maxU}% busy, with no room for a bad week. These additions are safety margin. With no margin at all, the bare minimum is ${min0 ? min0 + ' more' : 'nothing more'}.`
+    : `${eng() ? 'Planned at' : 'This plan keeps stations at most'} ${p.planning_util_pct ?? 85}% busy so the line can absorb bad weeks; common advice is 75 to 85%, because waiting time climbs fast as stations get close to 100%. With no margin at all, the bare minimum is ${min0 ? min0 + ' more' : 'nothing more'}.`;
+  checkCapacity();
+  $('capTbl').innerHTML = `<thead><tr><th>Station</th><th>Now</th>${cols}<th>Add</th><th class="act">When</th></tr></thead><tbody>` + rows.map(r => `<tr><td>${esc(r.n)}</td><td class="num">${r.have}</td>${(months ? r.req : [r.need]).map(x => `<td class="num ${x > r.have ? 'ov' : 'eq'}">${x}</td>`).join('')}<td class="num" style="font-weight:500;color:${r.add ? 'var(--hot)' : 'var(--mut)'}">${r.add ? '+' + r.add : '–'}</td><td class="act">${esc(whenTxt(r))}${r.capex ? `<br><span class="mut">${money(r.capex)} capex</span>` : ''}</td></tr>`).join('') + '</tbody>';
+}
+const capRun = new Runner(); let capTimer = null, capKey = '';
+function checkCapacity() {
+  clearTimeout(capTimer);
+  capTimer = setTimeout(async () => {
+    const p = capConfig(S.p);
+    const key = JSON.stringify([p.stations, p.hours_per_day, p.demand, p.target_per_month, p.calendar, p.products, p.shortages]);
+    if (key === capKey) return; capKey = key;
+    if (JSON.stringify(p.stations) === JSON.stringify(S.p.stations) && p.wip_cap === S.p.wip_cap) { $('capCheck').textContent = ''; return; }
+    const wipTxt = p.wip_cap > S.p.wip_cap ? ` It also raises the most units allowed in the line from ${S.p.wip_cap} to ${p.wip_cap}: by Little's law, more output at the same time in the line needs more units in process.` : '';
+    $('capCheck').innerHTML = '<span class="mut">Checking this capacity plan by simulation…</span>';
+    const M = Math.min(24, demandArr(p).length);
+    try {
+      const r = await capRun.run(p, { months: M, reps: 16, dual: false, learn: false, warm: 0, demand: hasPlan(p) ? demandArr(p) : null });
+      if (key !== capKey) return;
+      const last = r.months[M - 1], thr = hasPlan(p) ? 0.97 : 1, hit = last.filter(v => v >= p.target_per_month * thr).length / last.length, med = q(last, .5);
+      $('capCheck').innerHTML = `<span style="color:${hit >= .9 ? 'var(--acc)' : 'var(--hot)'}">${hit >= .9 ? '✓' : '!'} Simulation check:</span> with these additions the line makes about ${fmt(med)} a month and hits the ${hasPlan(p) ? 'final rate' : 'target'} in ${Math.round(hit * 100)}% of runs.${wipTxt}${hit < .9 ? ' Lower the busy limit above to plan more margin, or fix supply and yield problems, which extra capacity can\'t solve.' : ''}`;
+    } catch (e) { $('capCheck').textContent = ''; }
+  }, 500);
+}
+$('capU').onchange = () => { const v = Math.min(100, Math.max(50, numv($('capU').value, 85))); S.p.planning_util_pct = v; if (S.base) S.base.planning_util_pct = v; save(); renderCapacity(); };
+$('bCapLoad').onclick = () => { const c2 = capConfig(S.p); change(p => { for (const n in c2.stations) p.stations[n].n = c2.stations[n].n; p.wip_cap = c2.wip_cap; $('cWip').value = c2.wip_cap; }); $('simulator').scrollIntoView(); };
+
+function report() {
+  const p = S.p, R = S.run, names = Object.keys(p.stations), L = [];
+  L.push(`# RateLab report: ${p.line || 'Your line'}`, '', `Generated ${new Date().toLocaleDateString('en-US')}. Discrete-event simulation${R ? `, ${R.reps} runs` : ''}.`, '');
+  if (R) {
+    L.push('## Result', `- Output: ${fmt(R.med)} units a month (median, final month)`, `- Target: ${fmt(p.target_per_month)} a month; chance of hitting it: ${Math.round(R.hit * 100)}%`, `- Bottleneck: ${names[R.bn]}, ${Math.round(R.util[R.bn] * 100)}% busy or down`, `- Takt: ${takt(p).toFixed(1)} minutes per unit`, `- Calendar: ${+shiftsOf(p).toFixed(2)} shifts, ${p.hours_per_day} productive hours a day (${otOf(p)} h overtime), ${p.days_per_month} days a month, ${+((p.calendar || {}).absenteeism_pct || 0)}% absent`, (p.products || []).length ? `- Product mix: ${p.products.map(x => x.name + ' ' + x.share + '%').join(', ')}, built ${p.mix_batch || 1} in a row` : '- Single product model', '');
+    if (hasPlan(p)) { L.push('## Rate plan by month', '| Month | Plan | Median | 10th–90th percentile |', '|---|---|---|---|'); R.res.months.forEach((m, i) => L.push(`| ${i + 1} | ${fmt(R.D[i])} | ${fmt(q(m, .5))} | ${fmt(q(m, .1))}–${fmt(q(m, .9))} |`)); L.push(''); }
+  }
+  const cp = capPlan(p).filter(r => r.add);
+  L.push(`## Capacity actions (planning utilization ${p.planning_util_pct ?? 85}%)`);
+  if (!cp.length) L.push('- None needed on paper');
+  cp.forEach(r => L.push(`- ${r.n}: add ${r.add} (have ${r.have}, need ${r.need}). ${whenTxt(r)}${r.capex ? `. Capex ${money(r.capex)}` : ''}`));
+  L.push('');
+  if (S.plans.length) { L.push('## Plans compared', '| Plan | Units a month | On target | Added cost a month | Bottleneck |', '|---|---|---|---|---|'); S.plans.forEach((x, i) => L.push(`| ${x.name}${x === S.rec ? ' (recommended)' : ''} | ${fmt(x.out)} | ${Math.round(x.hit * 100)}% | ${i ? money(x.cost) : '–'} | ${x.bn} |`)); L.push(''); }
+  L.push('## Station inputs', '| Station | Machines or crews | Time min / typical / max (min) | Breakdowns | Yield |', '|---|---|---|---|---|');
+  names.forEach(n => { const s = p.stations[n]; L.push(`| ${n} | ${s.n} | ${s.t.map(x => +x.toFixed(2)).join(' / ')} | ${s.mtbf ? `MTBF ${s.mtbf} h, MTTR ${s.mttr} h` : '–'} | ${s.yield != null ? Math.round(s.yield * 100) + '%' : '–'} |`); });
+  (p.shortages || []).forEach((h, i) => { if (!i) L.push('', '## Supply shortages'); L.push(`- ${h.name}: about every ${h.mtbf_h} operating hours, lasting ${h.dur_h} h, stops ${h.blocks.join(', ')}`); });
+  L.push('', S.key === 'custom' ? 'Inputs provided by the user.' : 'Inputs are illustrative sample data, not company data.');
+  return L.join('\n');
+}
+$('bReport').onclick = () => copy(report(), $('bReport'));
+
+async function runPlans() {
+  const token = ++bgToken;
+  S.plans = []; S.rec = null; S.plansDone = false;
+  $('plansTitle').textContent = 'Comparing plans…';
+  $('planRows').innerHTML = '<p class="mut">Simulating each plan…</p>';
+  const base = S.base, list = [{ name: 'Baseline', changes: {} }];
+  (base.scenarios || []).forEach(s => { if (s.changes && Object.keys(s.changes).length && !('months' in s.changes) && !('learning' in s.changes)) list.push(s); });
+  (S.saved[S.key] || []).forEach((s, i) => list.push({ name: s.name, p: s.p, saved: i }));
+  for (const s of list) {
+    let p;
+    try { p = s.p ? clone(s.p) : applyChanges(base, s.changes); ENG.compile(p); } catch (e) { continue; }
+    try {
+      const r = await bgRun.run(p, { months: 1, reps: 12, dual: false, learn: false, warm: 2 });
+      if (token !== bgToken) return;
+      const v = r.months[0], names = Object.keys(p.stations);
+      S.plans.push({ name: s.name, p, saved: s.saved, out: mean(v), hit: v.filter(x => x >= p.target_per_month).length / v.length, bn: names[r.util.indexOf(Math.max(...r.util))], cost: addedCost(p) });
+      renderPlans();
+    } catch (e) { if (token !== bgToken) return; }
+  }
+  if (token === bgToken) renderPlans(true);
+}
+function renderPlans(done) {
+  if (done != null) S.plansDone = done; done = S.plansDone;
+  const P = S.plans; if (!P.length) return;
+  const base = P[0], tg = S.base.target_per_month;
+  S.rec = P.filter(x => x.hit >= .9).sort((a, b) => a.cost - b.cost)[0] || null;
+  const mx = Math.max(...P.map(x => x.out), tg) * 1.1;
+  $('plansTitle').textContent = !done ? 'Comparing plans…' : S.rec
+    ? (S.rec === base ? `The baseline already hits ${fmt(tg)} a month` : /^[A-Z]\./.test(S.rec.name) ? `Plan ${S.rec.name[0]} is the cheapest way to hit ${fmt(tg)} a month, adding ${money(S.rec.cost)} a month` : `"${S.rec.name}" is the cheapest way to hit ${fmt(tg)} a month, adding ${money(S.rec.cost)} a month`)
+    : `No plan hits ${fmt(tg)} a month yet. Try the auto-plan below or save your own.`;
+  $('planRows').innerHTML = `<div class="plan h"><span>Plan</span><span>Output vs target</span><span class="r">Units/mo</span><span class="r">On target</span><span class="r">Added cost/mo</span><span class="r eng-only">Per added unit</span><span></span></div>` +
+    P.map((x, i) => {
+      const du = x.out - base.out, per = i && du > 1 ? usd(x.cost * 1000 / du) : '–', isRec = S.rec && x === S.rec;
+      return `<div class="plan${isRec ? ' best' : ''}"><span>${esc(x.name)}${isRec ? '<span class="tagb">Recommended</span>' : ''}${x.saved != null ? '<span class="tagb" style="background:var(--p2);color:var(--ink)">Yours</span>' : ''}<br><small class="mut">Bottleneck: ${esc(x.bn)}</small>${x.saved != null ? ` <button class="lnk" data-rm="${x.saved}" aria-label="Remove ${esc(x.name)}">Remove</button>` : ''}</span>
+<div class="t"><i style="width:${(x.out / mx * 100).toFixed(1)}%;background:${x.out >= tg ? 'var(--acc)' : '#5f5f66'}"></i><s style="left:${(tg / mx * 100).toFixed(1)}%"></s></div>
+<span class="r num">${fmt(x.out)}</span><span class="r num c4" style="color:${x.hit >= .9 ? 'var(--acc)' : 'var(--mut)'}">${Math.round(x.hit * 100)}%</span><span class="r num c5">${i && Math.abs(x.cost) >= 0.5 ? (x.cost >= 0 ? '+' : '') + money(x.cost) : '–'}</span><span class="r num c5 eng-only">${per}</span>
+<button class="btn" data-i="${i}" aria-label="Load ${esc(x.name)} into the simulator">Load</button></div>`;
+    }).join('');
+  $('planRows').querySelectorAll('button[data-i]').forEach(b => b.onclick = () => loadPlan(P[+b.dataset.i].p));
+  $('planRows').querySelectorAll('button[data-rm]').forEach(b => b.onclick = () => { S.saved[S.key].splice(+b.dataset.rm, 1); save(); runPlans(); });
+}
+function loadPlan(p) {
+  change(x => { Object.keys(x).forEach(k => delete x[k]); Object.assign(x, clone(p)); });
+  $('simulator').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+$('bSave').onclick = () => {
+  const list = S.saved[S.key] = S.saved[S.key] || [];
+  const nm = $('planName').value.trim() || 'My plan ' + (list.length + 1);
+  list.push({ name: nm, p: clone(S.p) }); $('planName').value = '';
+  save(); runPlans();
+};
+
+async function autoPlan() {
+  const token = ++bgToken, allow3 = $('swAuto3').getAttribute('aria-checked') === 'true';
+  const tg = S.base.target_per_month, steps = [], box = $('walk');
+  box.innerHTML = '<p class="mut">Testing options…</p>'; $('bAuto').disabled = true;
+  const ev = async q => {
+    const r = await bgRun.run(q, { months: 1, reps: 14, dual: false, learn: false, warm: 2 });
+    const v = r.months[0], names = Object.keys(q.stations);
+    return { p: clone(q), out: mean(v), hit: v.filter(x => x >= tg).length / v.length, util: r.util, bn: names[r.util.indexOf(Math.max(...r.util))], cost: addedCost(q) };
+  };
+  const show = () => {
+    box.innerHTML = steps.map((s, i) => `<div style="${s.final ? 'border-color:var(--acc)' : ''}"><span class="mut">${i ? 'Step ' + i : 'Start'}</span><b class="num">${fmt(s.out)}</b><span>${esc(s.move)}</span>${s.tried > 1 ? `<br><span class="mut">Best of ${s.tried} options tried</span>` : ''}<br><span class="mut">${s.final ? 'Hits target ' + Math.round(s.hit * 100) + '% of months' : (eng() ? 'Next bottleneck: ' : 'Now slowest: ') + esc(s.bn)}</span><br><span class="mut num">${i ? (s.cost >= 0 ? '+' : '') + money(s.cost) + ' a month' : 'Today\'s cost'}</span></div>`).join('') + (steps.length && steps[steps.length - 1].final ? `<div style="display:grid;place-items:center"><button class="btn pri" id="bWalkLoad">Load this plan</button></div>` : '');
+    const lb = $('bWalkLoad'); if (lb) lb.onclick = () => loadPlan(steps[steps.length - 1].p);
+  };
+  try {
+    let cur = await ev(clone(S.base)); if (token !== bgToken) return;
+    cur.move = 'Today\'s line';
+    for (let k = 0; k < 20; k++) {
+      steps.push(cur);
+      if (cur.hit >= .9) { cur.final = true; show(); break; }
+      show();
+      const names = Object.keys(cur.p.stations), maxU = Math.max(...cur.util);
+      const cands = names.map((n, i) => ({ n, u: cur.util[i] })).filter(x => x.u >= maxU - 0.12).sort((a, b) => b.u - a.u).slice(0, 3)
+        .map(x => { const q = clone(cur.p); q.stations[x.n].n += 1; return { q, move: '+1 ' + x.n }; });
+      const sNext = Math.round(shiftsOf(cur.p)) + 1;
+      if (allow3 && sNext <= 3 && sNext * shiftHours(cur.p) <= 24) { const q = clone(cur.p); q.hours_per_day = +(sNext * shiftHours(q)).toFixed(3); if (q.calendar) q.calendar.shifts = sNext; cands.push({ q, move: 'Add shift ' + sNext }); }
+      const res = [];
+      for (const c of cands) { const r = await ev(c.q); if (token !== bgToken) return; r.move = c.move; res.push(r); }
+      const useful = res.filter(r => r.out - cur.out > tg * 0.005);
+      const pick = useful.length
+        ? useful.sort((a, b) => (b.out - cur.out) / Math.max(1, b.cost - cur.cost) - (a.out - cur.out) / Math.max(1, a.cost - cur.cost))[0]
+        : res.sort((a, b) => b.out - a.out)[0];
+      pick.tried = res.length;
+      cur = pick;
+    }
+    if (!steps[steps.length - 1].final) box.insertAdjacentHTML('beforeend', '<div><span class="mut">Stopped after 20 steps without reaching target. Look for a supply shortage or yield problem that adding capacity can\'t fix.</span></div>');
+  } catch (e) { box.innerHTML = '<p class="err">' + esc(e.message) + '</p>'; }
+  $('bAuto').disabled = false;
+}
+
+function renderJson() { $('tJson').value = JSON.stringify(S.p, null, 2); }
+function renderSettings() {
+  const p = S.p, c = cal(p);
+  $('cShifts').value = String(Math.min(3, Math.max(1, Math.round(shiftsOf(p)))));
+  $('cHps').value = c.hours_per_shift; $('cDpw').value = c.days_per_week; $('cDt').value = c.planned_downtime_pct;
+  $('cPlan').value = hasPlan(p) ? p.demand.join(', ') : p.target_per_month;
+  $('cLabor').value = p.labor_k_per_head_month ?? 9; $('cWip').value = p.wip_cap;
+  $('cOt').value = otOf(p); $('cAbs').value = c.absenteeism_pct ?? 0;
+  $('cStaff').value = Array.isArray(c.shift_staffing) ? c.shift_staffing.join(', ') : '';
+  $('cMix').value = (p.products || []).map(x => `${x.name}, ${x.share}, ${x.time_factor ?? 1}`).join('\n');
+  $('cMixB').value = p.mix_batch || 1;
+}
+
+function loadLine(key, keepP) {
+  const L = lines(); if (!L[key]) key = 'uas';
+  S.key = key; S.base = clone(L[key]); if (!keepP) S.p = clone(L[key]); S.hist = []; S.run = null;
+  renderLineSeg(); renderControls(); renderJson(); renderSettings(); renderCapacity(); drawMap();
+  $('walk').innerHTML = '';
+  save(); runMain(); runPlans();
+}
+function makeCustom(fn) {
+  const p = clone(S.p); fn(p); ENG.compile(p);
+  if (S.key !== 'custom') { p.line = (p.line || 'Line') + ' (with your inputs)'; if (S.saved[S.key]) S.saved.custom = clone(S.saved[S.key]); }
+  S.custom = p; loadLine('custom');
+}
+
+function setMode(m) {
+  MODE = m === 'eng' ? 'eng' : 'simple';
+  document.body.classList.toggle('eng', MODE === 'eng');
+  $('modeSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === MODE));
+  try { localStorage.setItem('ratelab-mode', MODE); } catch (e) {}
+  if (S.p) { renderControls(); drawAll(); renderCapacity(); renderPlans(); }
+}
+$('modeSeg').querySelectorAll('button').forEach(b => b.onclick = () => setMode(b.dataset.m));
+$('shiftSeg').querySelectorAll('button').forEach(b => b.onclick = () => change(p => { const s = +b.dataset.s; p.hours_per_day = +Math.min(24, s * shiftHours(p) + otOf(p)).toFixed(3); if (p.calendar) p.calendar.shifts = s; }));
+$('otSeg').querySelectorAll('button').forEach(b => b.onclick = () => change(p => { const o = +b.dataset.o, base = p.hours_per_day - otOf(p); p.calendar = p.calendar || {}; p.calendar.overtime_hours_per_day = o; p.hours_per_day = +Math.min(24, base + o).toFixed(3); }));
+$('rAbs').oninput = () => { $('rAbsV').textContent = $('rAbs').value + '%'; };
+$('rAbs').onchange = () => change(p => { p.calendar = p.calendar || {}; p.calendar.absenteeism_pct = +$('rAbs').value; });
+$('swDual').onclick = () => change(p => {
+  const on = $('swDual').getAttribute('aria-checked') !== 'true';
+  p.shortages.forEach((h, i) => { const b = S.base.shortages[i]; if (b) h.mtbf_h = on ? b.mtbf_h * 2 : b.mtbf_h; });
+});
+$('swLearn').onclick = () => { S.learn = !S.learn; save(); renderControls(); runMain(); };
+$('swAuto3').onclick = () => { const b = $('swAuto3'); b.setAttribute('aria-checked', b.getAttribute('aria-checked') !== 'true'); };
+$('bUndo').onclick = () => { if (!S.hist.length) return; S.p = JSON.parse(S.hist.pop()); save(); renderControls(); renderJson(); renderCapacity(); runMain(); };
+$('bBase').onclick = () => change(p => { Object.keys(p).forEach(k => delete p[k]); Object.assign(p, clone(S.base)); });
+$('bRec').onclick = () => { if (S.rec) loadPlan(S.rec.p); else $('plans').scrollIntoView(); };
+$('bAuto').onclick = autoPlan;
+
+async function copy(text, btn) {
+  const old = btn.textContent;
+  try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; }
+  catch (e) { btn.textContent = 'Copy blocked'; }
+  setTimeout(() => { btn.textContent = old; }, 1600);
+}
+$('bCopyRes').onclick = () => {
+  const R = S.run; if (!R) return;
+  const rows = [['month', 'plan', 'p10', 'median', 'p90']].concat(R.res.months.map((m, i) => [i + 1, R.D[i], Math.round(q(m, .1)), Math.round(q(m, .5)), Math.round(q(m, .9))]));
+  const names = Object.keys(R.p.stations);
+  rows.push([], ['station', 'utilization']); names.forEach((n, i) => rows.push([n, (R.util[i] * 100).toFixed(1) + '%']));
+  copy(rows.map(r => r.map(c => /[",]/.test(String(c)) ? '"' + String(c).replace(/"/g, '""') + '"' : c).join(',')).join('\n'), $('bCopyRes'));
+};
+
+function parseCSV(text) {
+  const rows = []; let row = [], cell = '', inq = false;
+  const delim = (text.split('\n')[0].match(/\t/g) || []).length > (text.split('\n')[0].match(/,/g) || []).length ? '\t' : (text.split('\n')[0].includes(',') ? ',' : ';');
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inq) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else inq = false; } else cell += ch; }
+    else if (ch === '"') inq = true;
+    else if (ch === delim) { row.push(cell); cell = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += ch;
+  }
+  if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+  return rows.map(r => r.map(c => String(c).trim())).filter(r => r.some(c => c !== ''));
+}
+function loadXLSX() {
+  return new Promise((res, rej) => {
+    if (window.XLSX) return res(window.XLSX);
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    s.onload = () => res(window.XLSX);
+    s.onerror = () => rej(new Error('Could not load the Excel reader. Save the sheet as CSV and try again.'));
+    document.head.appendChild(s);
+  });
+}
+async function readFile(file) {
+  if (/\.json$/i.test(file.name)) return { json: JSON.parse(await file.text()) };
+  if (/\.(xlsx|xlsm|xls)$/i.test(file.name)) {
+    const X = await loadXLSX(), wb = X.read(await file.arrayBuffer(), { type: 'array' });
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    return { rows: X.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' }).map(r => r.map(c => String(c).trim())).filter(r => r.some(c => c !== '')) };
+  }
+  return { rows: parseCSV(await file.text()) };
+}
+function wireDrop(dropId, inputId, onRows, msgId, onJson) {
+  const d = $(dropId), inp = $(inputId);
+  const handle = async f => {
+    if (!f) return;
+    try {
+      d.querySelector('span').textContent = f.name;
+      const r = await readFile(f);
+      if (r.json) { if (!onJson) throw new Error('This box takes a spreadsheet, not a JSON file.'); onJson(r.json); }
+      else { if (r.rows.length < 2) throw new Error('The file needs a header row and at least one data row.'); onRows(r.rows); }
+    } catch (e) { msg(msgId, 'err', e.message); }
+  };
+  d.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inp.click(); } });
+  inp.onchange = () => { handle(inp.files[0]); inp.value = ''; };
+  d.addEventListener('dragover', e => { e.preventDefault(); d.classList.add('on'); });
+  d.addEventListener('dragleave', () => d.classList.remove('on'));
+  d.addEventListener('drop', e => { e.preventDefault(); d.classList.remove('on'); handle(e.dataTransfer.files[0]); });
+}
+
+const norm = h => String(h).toLowerCase().replace(/%/g, ' pct').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+const ALIAS = {
+  station: ['station', 'station_name', 'operation_description', 'operation_desc', 'op_description', 'op_desc', 'operation_name', 'description', 'name', 'work_center_name', 'work_center_description', 'step', 'process', 'work_center', 'workcenter', 'work_centre', 'resource'],
+  n: ['crews_or_machines', 'servers', 'machines', 'workers', 'crews', 'n', 'qty', 'quantity', 'capacity', 'number_of_machines', 'resources', 'stations', 'machines_or_crews', 'units', 'count'],
+  min: ['min', 'min_min', 'minimum', 'min_time', 'min_minutes', 'min_hours', 'min_hrs', 'min_sec'],
+  mode: ['typical', 'mode', 'likely', 'most_likely', 'typical_min', 'typ', 'typical_time', 'typical_minutes', 'typical_hours', 'typical_hrs'],
+  max: ['max', 'max_min', 'maximum', 'max_time', 'max_minutes', 'max_hours', 'max_hrs', 'max_sec'],
+  std: ['standard', 'std', 'std_time', 'standard_time', 'standard_hours', 'std_hours', 'std_hrs', 'std_hr', 'std_min', 'standard_minutes', 'run_time', 'run_hours', 'labor_hours', 'labor_hrs', 'cycle_time', 'cycle_time_min', 'ct', 'touch_time', 'unit_time', 'time_per_unit', 'hours_per_unit', 'minutes_per_unit'],
+  cv: ['variability', 'variability_pct', 'cv', 'variation', 'variation_pct', 'spread_pct', 'cv_pct'],
+  seq: ['op', 'op_no', 'op_num', 'op_number', 'operation', 'operation_no', 'operation_number', 'seq', 'sequence', 'op_seq', 'opseq', 'routing_seq', 'oper', 'oper_no', 'step_no'],
+  branch: ['branch', 'subassembly', 'sub_assembly', 'parallel_group', 'feeder', 'path', 'sub_assy', 'subassy'],
+  after: ['after', 'predecessors', 'predecessor', 'follows', 'comes_after', 'from', 'inputs', 'preceded_by'],
+  avail: ['availability', 'availability_pct', 'avail', 'avail_pct', 'oee', 'oee_pct', 'uptime', 'uptime_pct'],
+  mtbf: ['mtbf', 'mtbf_h', 'mtbf_hours', 'mtbf_hrs'],
+  mttr: ['mttr', 'mttr_h', 'mttr_hours', 'mttr_hrs'],
+  yield: ['yield', 'yield_pct', 'fpy', 'fpy_pct', 'first_pass_yield', 'first_pass_yield_pct', 'first_time_yield', 'fty', 'fty_pct'],
+  rework: ['rework_station', 'rework', 'on_fail', 'fails_to', 'repair_station', 'rework_to', 'rework_at'],
+  batch: ['batch', 'batch_size', 'load_size', 'lot_size', 'oven_load'],
+  capex: ['capex_k', 'capex', 'capex_k_usd', 'cost_k', 'capex_each_k', 'equipment_cost_k', 'capex_each'],
+  heads: ['heads', 'people_each', 'people', 'headcount', 'operators', 'operators_per_station', 'crew_size', 'people_per_shift'],
+  lead: ['lead_time_months', 'lead_months', 'lead_time', 'lead', 'procurement_lead_time', 'order_lead_months', 'lead_time_mo'],
+  manual: ['manual', 'learning', 'manual_work'],
+  setup: ['setup', 'setup_min', 'setup_time', 'changeover', 'changeover_min', 'changeover_time', 'setup_minutes', 'setup_hours'],
+  move: ['move', 'move_min', 'transport', 'transport_min', 'transport_time', 'move_time', 'travel_time'],
+  buffer: ['buffer', 'buffer_size', 'queue_space', 'space', 'max_queue', 'wip_limit', 'staging_space'],
+  back: ['fail_back_to', 'back_to', 'send_back_to', 'return_to', 'fails_back_to']
+};
+const FIELDS = [['station', 'Station or work center', 'required'], ['seq', 'Operation sequence (10, 20, 30…)'], ['branch', 'Subassembly branch'], ['after', 'Comes after (station names)'], ['n', 'Machines or crews'], ['std', 'Standard time per unit'], ['cv', 'Variability % around standard'], ['min', 'Min time'], ['mode', 'Typical time'], ['max', 'Max time'], ['avail', 'Availability or OEE %'], ['mtbf', 'MTBF, hours'], ['mttr', 'MTTR, hours'], ['yield', 'First-pass yield'], ['rework', 'Rework station'], ['batch', 'Batch size (ovens, autoclaves)'], ['setup', 'Changeover time when the model changes'], ['move', 'Transport time into this station'], ['buffer', 'Space for waiting units in front'], ['back', 'Failed units go back to (station)'], ['capex', 'Capex per machine or crew, $k'], ['heads', 'People per machine or crew, per shift'], ['lead', 'Lead time to add one, months'], ['manual', 'Manual work (yes / no)']];
+const FUZZY = [['setup', /setup|changeover/], ['move', /transport|move|travel/], ['buffer', /buffer|queue|staging/], ['back', /back_to|return_to/], ['yield', /fpy|yield|fty/], ['avail', /oee|availab|uptime/], ['rework', /rework|repair/], ['lead', /lead/], ['capex', /capex|equipment_cost|capital/], ['batch', /batch|lot_size|load_size/], ['mtbf', /mtbf/], ['mttr', /mttr/], ['branch', /sub_?ass|branch|feeder/], ['seq', /^op|^oper|sequence|^seq/], ['std', /std|standard|run_time|labor_h|cycle|hrs_unit|hours_unit|per_unit/], ['cv', /variab|^cv/], ['heads', /operator|people|headcount|crew_size/], ['n', /crew|machine|server|station_count|qty|quantity/], ['station', /descr|name|work_?cent|station|resource|process/]];
+function headerMap(row) {
+  const h = row.map(norm), m = {}, used = new Set();
+  for (const [k, names] of Object.entries(ALIAS)) {
+    let i = -1;
+    for (const nm of names) { i = h.findIndex((x, j) => x === nm && !used.has(j)); if (i >= 0) break; }
+    if (i >= 0) { m[k] = i; used.add(i); }
+  }
+  for (const [k, re] of FUZZY) {
+    if (m[k] != null) continue;
+    const i = h.findIndex((x, j) => !used.has(j) && x && re.test(x));
+    if (i >= 0) { m[k] = i; used.add(i); }
+  }
+  return m;
+}
+
+function predsToRoute(names, preds, rw) {
+  const flow = names.filter(n => !(rw.has(n) && !preds[n].length));
+  const succ = {}; flow.forEach(n => succ[n] = []);
+  flow.forEach(n => preds[n].forEach(p => { if (!(p in succ)) throw new Error(`"${n}" comes after "${p}", which is not a station in the sheet.`); succ[p].push(n); }));
+  const merges = flow.filter(n => preds[n].length > 1);
+  if (merges.length > 1) throw new Error('Subassemblies can join at one station in this version. Found joins at: ' + merges.join(', ') + '.');
+  if (!merges.length) {
+    const starts = flow.filter(n => !preds[n].length);
+    if (starts.length !== 1) throw new Error('The line needs one first station, or parallel branches that join. Starts found: ' + (starts.join(', ') || 'none') + '.');
+    const out = [starts[0]]; let cur = starts[0];
+    while (succ[cur].length === 1) { cur = succ[cur][0]; out.push(cur); }
+    if (succ[cur].length > 1) throw new Error(`The flow splits after "${cur}" but never joins again.`);
+    if (out.length !== flow.length) throw new Error('Some stations are not connected: ' + flow.filter(n => !out.includes(n)).join(', ') + '.');
+    return out;
+  }
+  const M = merges[0];
+  const branches = preds[M].map(p => { const ch = [p]; let cur = p; while (preds[cur].length === 1) { cur = preds[cur][0]; ch.unshift(cur); } if (preds[cur].length > 1) throw new Error('Branches must be simple chains before they join.'); return ch; });
+  const tail = [M]; let cur = M;
+  while (succ[cur].length === 1) { cur = succ[cur][0]; if (preds[cur].length !== 1) throw new Error(`"${cur}" has more than one input after the join.`); tail.push(cur); }
+  if (succ[cur].length > 1) throw new Error(`The flow splits after "${cur}" but never joins again.`);
+  const all = new Set([...branches.flat(), ...tail]);
+  if (all.size !== flow.length) throw new Error('Some stations are not connected: ' + flow.filter(n => !all.has(n)).join(', ') + '.');
+  return [{ parallel: branches }, ...tail];
+}
+function seqToRoute(items) {
+  const key = x => x.seq ?? x.i, main = [], br = {};
+  items.forEach(x => x.branch ? (br[x.branch] = br[x.branch] || []).push(x) : main.push(x));
+  const bk = Object.keys(br);
+  if (bk.length < 2) return [...main, ...(bk.length ? br[bk[0]] : [])].sort((a, b) => key(a) - key(b)).map(x => x.nm);
+  main.sort((a, b) => key(a) - key(b));
+  bk.forEach(b => br[b].sort((a, c) => key(a) - key(c)));
+  const maxB = Math.max(...bk.flatMap(b => br[b].map(key)));
+  const k = main.findIndex(x => key(x) > maxB);
+  if (k < 0) throw new Error('The subassembly branches never join. Add an operation after them with a higher sequence number and no branch.');
+  return [...main.slice(0, k).map(x => x.nm), { parallel: bk.map(b => br[b].map(x => x.nm)) }, ...main.slice(k).map(x => x.nm)];
+}
+function routeToPreds(route) {
+  const preds = {};
+  const walk = (steps, before) => { let pv = before; for (const s of steps) { if (typeof s === 'string') { preds[s] = [...pv]; pv = [s]; } else { const ends = []; s.parallel.forEach(b => ends.push(...walk(b, pv))); pv = ends; } } return pv; };
+  walk(route, []); return preds;
+}
+
+function readCal() {
+  const c = { shifts: +$('cShifts').value, hours_per_shift: numv($('cHps').value, 8), days_per_week: numv($('cDpw').value, 5), planned_downtime_pct: numv($('cDt').value, 0), labor: numv($('cLabor').value, 9), wip: Math.round(numv($('cWip').value, 30)),
+    ot: numv($('cOt').value, 0), abs: numv($('cAbs').value, 0), mixB: Math.max(1, Math.round(numv($('cMixB').value, 1))) };
+  const staff = $('cStaff').value.split(/[\s,;]+/).map(x => numv(x)).filter(v => v != null);
+  if (staff.length && staff.length !== c.shifts) throw new Error(`Enter one staffing % for each of the ${c.shifts} shifts, or leave it blank.`);
+  if (staff.some(v => v < 0 || v > 100)) throw new Error('Staffing % must be between 0 and 100.');
+  c.staff = staff.length ? staff : null;
+  c.mix = $('cMix').value.split('\n').map(l => l.split(/[,;\t]/).map(x => x.trim())).filter(r => r[0]).map((r, i) => {
+    const sh = numv(r[1]), f = numv(r[2], 1);
+    if (!(sh > 0)) throw new Error(`Product line ${i + 1}: give a share % above 0.`);
+    if (!(f > 0)) throw new Error(`Product line ${i + 1}: time vs standard must be above 0 (1.0 = standard).`);
+    return { name: r[0], share: sh, time_factor: f };
+  });
+  if (!(c.ot >= 0 && c.shifts * c.hours_per_shift + c.ot <= 24)) throw new Error('Shifts × hours per shift plus overtime can\'t be more than 24 hours.');
+  if (!(c.abs >= 0 && c.abs <= 50)) throw new Error('Absent % should be between 0 and 50.');
+  c.plan = $('cPlan').value.split(/[\s,;]+/).map(x => numv(x)).filter(v => v != null && v > 0);
+  if (!c.plan.length) throw new Error('Enter a target rate, or a list of monthly rates for a ramp.');
+  if (c.plan.length > 24) throw new Error('The rate plan can cover up to 24 months.');
+
+  if (!(c.days_per_week > 0 && c.days_per_week <= 7)) throw new Error('Days per week must be between 1 and 7.');
+  if (!(c.planned_downtime_pct >= 0 && c.planned_downtime_pct < 60)) throw new Error('Planned downtime should be between 0 and 60%.');
+  return c;
+}
+function applyCal(p, c) {
+  p.calendar = { shifts: c.shifts, hours_per_shift: c.hours_per_shift, days_per_week: c.days_per_week, planned_downtime_pct: c.planned_downtime_pct, overtime_hours_per_day: c.ot, absenteeism_pct: c.abs };
+  if (c.staff) p.calendar.shift_staffing = c.staff;
+  if (c.mix.length) {
+    const old = Object.fromEntries((p.products || []).map(x => [x.name, x]));
+    p.products = c.mix.map(x => Object.assign({}, old[x.name] && old[x.name].station_factors ? { station_factors: old[x.name].station_factors } : {}, x));
+    p.mix_batch = c.mixB;
+  } else { delete p.products; delete p.mix_batch; }
+  p.hours_per_day = +Math.min(24, c.shifts * c.hours_per_shift * (1 - c.planned_downtime_pct / 100) + c.ot).toFixed(3);
+  p.days_per_month = +(c.days_per_week * 52 / 12).toFixed(2);
+  if (c.plan.length > 1) { p.demand = c.plan; p.target_per_month = c.plan[c.plan.length - 1]; } else { delete p.demand; p.target_per_month = c.plan[0]; }
+  p.labor_k_per_head_month = c.labor;
+  p.wip_cap = Math.max(c.wip, ...Object.values(p.stations).map(s => s.batch || 1));
+}
+
+let RAW = null;
+function showMapper(rows) {
+  RAW = rows;
+  const m = headerMap(rows[0]), head = rows[0];
+  const opts = head.map((h, i) => `<option value="${i}">${esc(h || 'Column ' + (i + 1))}</option>`).join('');
+  const timeHead = [m.std, m.min, m.mode, m.max].filter(x => x != null).map(i => norm(head[i])).join(' ');
+  const unit = /hour|hrs|_hr|_h\b/.test(timeHead) ? '60' : /sec/.test(timeHead) ? '0.0166667' : '1';
+  $('map').innerHTML = `<div class="maph"><b style="font-weight:500">Check the column matches</b><span class="mut">${rows.length - 1} rows found. Every field is optional except the station name and a time. Leave anything you don't have as "Not in file".</span></div>
+<div class="mapg">${FIELDS.map(([k, l, req]) => `<label for="m_${k}">${esc(l)}${req ? ' <span style="color:var(--hot)">required</span>' : ''}<select id="m_${k}"><option value="">Not in file</option>${opts}</select><small id="mx_${k}"></small></label>`).join('')}
+<label for="m_unit">Times in the file are in<select id="m_unit"><option value="1">minutes</option><option value="60">hours</option><option value="0.0166667">seconds</option></select><small>&nbsp;</small></label></div>
+<p class="mut" style="font-size:14px;margin-top:10px">Order comes from "comes after" if present, otherwise the operation sequence, otherwise row order. Rows with a subassembly branch run in parallel and join at the next operation without one. Stations named as a rework station are visited only by failed units. With a standard time, min is standard − variability and max is standard + 2 × variability, 15% if not given.</p>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn pri" id="bBuild">Build my line</button><button class="btn" id="bMapClose">Cancel</button></div>`;
+  FIELDS.forEach(([k]) => { const sel = $('m_' + k); if (m[k] != null) sel.value = String(m[k]); const upd = () => { $('mx_' + k).textContent = sel.value === '' ? '\u00a0' : 'e.g. ' + String(rows[1][+sel.value] ?? '').slice(0, 40); }; sel.onchange = upd; upd(); });
+  $('m_unit').value = unit;
+  $('bBuild').onclick = buildFromMap;
+  $('bMapClose').onclick = () => { $('map').innerHTML = ''; RAW = null; };
+  msg('lineMsg', '', '');
+}
+function buildFromMap() {
+  try {
+    const m = {}; FIELDS.forEach(([k]) => { const v = $('m_' + k).value; if (v !== '') m[k] = +v; });
+    const p = sheetToConfig(RAW, m, +$('m_unit').value);
+    ENG.compile(p);
+    S.custom = p; loadLine('custom'); $('map').innerHTML = '';
+    msg('lineMsg', 'ok', `Built your line: ${Object.keys(p.stations).length} stations. The simulator, capacity plan and plans now use it. Set your calendar and rate plan next.`);
+    $('simulator').scrollIntoView();
+  } catch (e) { msg('lineMsg', 'err', e.message); }
+}
+function sheetToConfig(rows, m, unit) {
+  if (m.station == null) throw new Error('Choose which column holds the station or work center name.');
+  const hasT = m.min != null && m.mode != null && m.max != null;
+  if (!hasT && m.std == null) throw new Error('Choose either min, typical and max time columns, or a standard time column.');
+  const stations = {}, info = [], rw = new Set(), names = [];
+  rows.slice(1).forEach((r, i) => {
+    const nm = String(r[m.station] ?? '').trim(); if (!nm) return;
+    if (stations[nm]) throw new Error(`"${nm}" appears twice. Combine its rows or give each a unique name.`);
+    let t;
+    const stdv = m.std != null ? numv(r[m.std]) : null;
+    if (hasT && [r[m.min], r[m.mode], r[m.max]].every(x => numv(x) != null)) t = [numv(r[m.min]), numv(r[m.mode]), numv(r[m.max])];
+    else if (stdv != null) { let v = m.cv != null ? numv(r[m.cv], 15) : 15; if (v > 1) v /= 100; v = Math.min(.9, Math.max(0, v)); t = [stdv * (1 - v), stdv, stdv * (1 + 2 * v)]; }
+    else throw new Error(`Row ${i + 2} (${nm}) has no usable time.`);
+    t = t.map(x => +(x * unit).toFixed(3)).sort((a, b) => a - b);
+    if (t.some(x => !(x >= 0))) throw new Error(`Row ${i + 2} (${nm}): times must be zero or more.`);
+    const s = { n: Math.max(1, Math.round(m.n != null ? numv(r[m.n], 1) : 1)), t };
+    let mtbf = m.mtbf != null ? numv(r[m.mtbf]) : null, mttr = m.mttr != null ? numv(r[m.mttr]) : null;
+    if (!(mtbf && mttr) && m.avail != null) { let a = numv(r[m.avail]); if (a != null) { if (a > 1) a /= 100; if (a > 0 && a < 0.999) { mttr = mttr || 2; mtbf = +(mttr * a / (1 - a)).toFixed(2); } } }
+    if (mtbf && mttr) { s.mtbf = mtbf; s.mttr = mttr; }
+    let y = m.yield != null ? numv(r[m.yield]) : null; if (y != null) { if (y > 1) y /= 100; if (y > 0 && y < 1) s.yield = +y.toFixed(4); }
+    const rwn = m.rework != null ? String(r[m.rework] ?? '').trim() : '';
+    if (s.yield != null) { s.on_fail = rwn || nm; if (rwn && rwn !== nm) rw.add(rwn); }
+    const bkv = m.back != null ? String(r[m.back] ?? '').trim() : ''; if (bkv && s.yield != null && !rwn) delete s.on_fail;
+    const bt = m.batch != null ? numv(r[m.batch]) : null; if (bt && bt > 1) s.batch = Math.round(bt);
+    const man = m.manual != null ? String(r[m.manual]).toLowerCase() : ''; s.manual = man ? /^(y|yes|true|1|x|manual)$/.test(man) : !s.mtbf;
+    if (m.capex != null) s.capex_k = numv(r[m.capex], 0);
+    if (m.heads != null) s.heads = numv(r[m.heads], 1);
+    if (m.lead != null) { const l = numv(r[m.lead]); if (l) s.lead_months = l; }
+    if (m.setup != null) { const v = numv(r[m.setup]); if (v) s.setup_min = +(v * unit).toFixed(3); }
+    if (m.move != null) { const v = numv(r[m.move]); if (v) s.move_min = +(v * unit).toFixed(3); }
+    if (m.buffer != null) { const v = numv(r[m.buffer]); if (v) s.buffer = Math.max(1, Math.round(v)); }
+    if (m.back != null) { const v = String(r[m.back] ?? '').trim(); if (v && s.yield != null) s.fail_back_to = v; }
+    stations[nm] = s; names.push(nm);
+    info.push({ nm, i, seq: m.seq != null ? numv(r[m.seq]) : null, branch: m.branch != null ? String(r[m.branch] ?? '').trim() : '', after: m.after != null ? String(r[m.after] ?? '').split(/[;|]/).map(x => x.trim()).filter(Boolean) : [] });
+  });
+  if (!names.length) throw new Error('No stations found. Check the station column.');
+  for (const n of rw) if (!stations[n]) throw new Error(`Rework station "${n}" is not in the sheet.`);
+  let routing;
+  if (info.some(x => x.after.length)) { const preds = {}; info.forEach(x => preds[x.nm] = x.after); routing = predsToRoute(names, preds, rw); }
+  else routing = seqToRoute(info.filter(x => !rw.has(x.nm)));
+  const p = { line: 'Your line', description: 'Built from your routing or station sheet.', stations, routing, shortages: [], scenarios: [], dual_source_k_per_month: 25, yield_k_per_point_month: 4, planning_util_pct: S.p.planning_util_pct ?? 85 };
+  applyCal(p, readCal());
+  p.wip_cap = Math.max(p.wip_cap, ...Object.values(stations).map(s => (s.batch || 1) * 2));
+  return p;
+}
+function configToSheet(p) {
+  const preds = routeToPreds(p.routing);
+  const head = ['station', 'crews_or_machines', 'min_min', 'typical_min', 'max_min', 'mtbf_h', 'mttr_h', 'yield', 'rework_station', 'fail_back_to', 'batch', 'after', 'manual', 'setup_min', 'move_min', 'buffer', 'capex_k', 'heads', 'lead_time_months'];
+  const rows = Object.entries(p.stations).map(([n, s]) => [n, s.n, s.t[0], s.t[1], s.t[2], s.mtbf || '', s.mttr || '', s.yield ?? '', s.on_fail || '', s.fail_back_to || '', s.batch || '', (preds[n] || []).join('; '), s.manual ? 'yes' : 'no', s.setup_min || '', s.move_min || '', s.buffer || '', s.capex_k ?? '', s.heads ?? '', s.lead_months ?? '']);
+  return [head, ...rows].map(r => r.map(c => /[",;\n]/.test(String(c)) ? '"' + String(c).replace(/"/g, '""') + '"' : c).join(',')).join('\n');
+}
+function loadProject(obj) {
+  const p = obj && obj.stations ? obj : obj && obj.config;
+  if (!p) throw new Error('This JSON file is not a RateLab line.');
+  ENG.compile(p); S.custom = clone(p); loadLine('custom');
+  msg('lineMsg', 'ok', 'Loaded the line file.');
+}
+wireDrop('dropLine', 'fLine', showMapper, 'lineMsg', o => { try { loadProject(o); } catch (e) { msg('lineMsg', 'err', e.message); } });
+$('bPasteLine').onclick = () => { const r = parseCSV($('tLine').value); if (r.length < 2) return msg('lineMsg', 'err', 'Paste a header row and at least one station.'); showMapper(r); };
+$('bTpl').onclick = () => { copy(configToSheet(S.p), $('bTpl')); msg('lineMsg', 'mut', 'Copied the current line as CSV. Paste it into Excel, edit it, then upload it here.'); };
+
+$('bCal').onclick = () => {
+  try { const c = readCal(); makeCustom(p => applyCal(p, c)); msg('calMsg', 'ok', hasPlan(S.p) ? `Applied. Simulating your ${S.p.demand.length}-month rate plan.` : 'Applied.'); }
+  catch (e) { msg('calMsg', 'err', e.message); }
+};
+
+let SUP = [];
+function suppliersFrom(rows) {
+  const h = rows[0].map(norm), f = (...ns) => { for (const n of ns) { const i = h.indexOf(n); if (i >= 0) return i; } return -1; };
+  const ip = f('part', 'part_number', 'part_no', 'pn', 'item', 'item_number', 'component', 'material', 'description'), iv = f('supplier', 'vendor', 'supplier_name', 'vendor_name');
+  const is = f('station', 'feeds', 'feeds_station', 'used_at', 'work_center', 'workcenter', 'point_of_use', 'consumed_at'), io = f('otd', 'otd_pct', 'on_time', 'on_time_pct', 'on_time_delivery', 'on_time_delivery_pct', 'otd_percent', 'on_time_percent');
+  const idw = f('deliveries_per_week', 'deliveries', 'deliveries_week', 'receipts_per_week', 'frequency', 'shipments_per_week'), idd = f('delay_days', 'avg_delay_days', 'typical_delay_days', 'avg_days_late', 'days_late', 'late_days', 'delay');
+  if (is < 0 || io < 0) throw new Error('The sheet needs a column for the station each part feeds and an on-time delivery % column. Headers like "Feeds station" and "OTD %" work.');
+  const hpw = S.p.hours_per_day * cal(S.p).days_per_week;
+  SUP = rows.slice(1).map(r => {
+    let o = numv(r[io]); if (o == null) return null; if (o > 1) o /= 100;
+    const st = String(r[is] ?? '').trim(), dpw = numv(r[idw], 5) || 5, dd = numv(r[idd], 2) || 2;
+    return { part: ip >= 0 ? String(r[ip]).trim() : 'Part', sup: iv >= 0 ? String(r[iv]).trim() : '', st, otd: o, dpw, dd, mtbf_h: +(hpw / dpw / Math.max(0.01, 1 - o)).toFixed(1), dur_h: +(dd * S.p.hours_per_day).toFixed(1), ok: st in S.p.stations };
+  }).filter(Boolean);
+  if (!SUP.length) throw new Error('No rows with an on-time % found.');
+  const bad = SUP.filter(x => !x.ok).length;
+  $('supOut').innerHTML = `<table><thead><tr><th>Part</th><th>Feeds</th><th class="r">On time</th><th class="r">In the simulation</th></tr></thead><tbody>${SUP.map(x => `<tr><td>${esc(x.part)}${x.sup ? `<br><span class="mut">${esc(x.sup)}</span>` : ''}</td><td>${x.ok ? esc(x.st) : `<span class="err">${esc(x.st)} not found</span>`}</td><td class="r num">${Math.round(x.otd * 100)}%</td><td class="r num">${x.otd >= 1 ? 'no shortages' : `every ~${fmt(x.mtbf_h)} h, ${x.dur_h} h each`}</td></tr>`).join('')}</tbody></table><button class="btn pri" id="bSupApply" style="margin-top:10px">Use these as supply shortages</button>`;
+  msg('supMsg', 'mut', `A late delivery stops the station it feeds for the typical delay. Deliveries per week and delay default to 5 and 2 days when missing.${bad ? ` ${bad} part${bad > 1 ? 's feed' : ' feeds'} a station that isn't in the line and will be skipped.` : ''}`);
+  $('bSupApply').onclick = () => {
+    try {
+      makeCustom(p => { p.shortages = SUP.filter(x => x.ok && x.otd < 1).map(x => ({ name: x.part + (x.sup ? ' from ' + x.sup : ''), mtbf_h: x.mtbf_h, dur_h: x.dur_h, blocks: [x.st] })); });
+      msg('supMsg', 'ok', `Added ${S.p.shortages.length} supply risks to the simulation. The dual-source switch now halves them.`);
+    } catch (e) { msg('supMsg', 'err', e.message); }
+  };
+}
+const supSafe = rows => { try { suppliersFrom(rows); } catch (e) { msg('supMsg', 'err', e.message); } };
+wireDrop('dropSup', 'fSup', supSafe, 'supMsg');
+$('bSupPaste').onclick = () => supSafe(parseCSV($('tSup').value));
+
+let FIT = [];
+function fitTimes(rows) {
+  const m = headerMap(rows[0]); let pairs = [];
+  if (m.station != null) {
+    const h = rows[0].map(norm);
+    const ti = h.findIndex((x, i) => i !== m.station && /min|time|cycle|dur|hour|hrs|sec/.test(x));
+    const col = ti >= 0 ? ti : (m.station === 0 ? 1 : 0);
+    const mult = /hour|hrs/.test(h[col]) ? 60 : /sec/.test(h[col]) ? 1 / 60 : 1;
+    pairs = rows.slice(1).map(r => [String(r[m.station]).trim(), numv(r[col]) == null ? null : numv(r[col]) * mult]);
+  } else if (rows[0].some(c => !Number.isFinite(parseFloat(c)))) {
+    rows[0].forEach((h, j) => rows.slice(1).forEach(r => pairs.push([String(h).trim(), numv(r[j])])));
+  } else throw new Error('Add a header row: station, minutes.');
+  const g = {}; pairs.forEach(([s, v]) => { if (s && v != null && v >= 0) (g[s] = g[s] || []).push(v); });
+  FIT = Object.entries(g).map(([s, v]) => { const a = q(v, .05), b = q(v, .95), mu = mean(v), mo = Math.min(b, Math.max(a, 3 * mu - a - b)); return { s, n: v.length, t: [+a.toFixed(2), +mo.toFixed(2), +b.toFixed(2)], match: s in S.p.stations }; });
+  if (!FIT.length) throw new Error('No usable timings found.');
+  const thin = FIT.filter(f => f.n < 10).length;
+  $('fitOut').innerHTML = `<table><thead><tr><th>Station</th><th class="r">Samples</th><th class="r">Min · typical · max</th><th class="r">In line</th></tr></thead><tbody>${FIT.map(f => `<tr><td>${esc(f.s)}</td><td class="r num">${f.n}</td><td class="r num">${f.t.map(x => +x.toFixed(1)).join(' · ')}</td><td class="r">${f.match ? 'yes' : '<span class="mut">no</span>'}</td></tr>`).join('')}</tbody></table><button class="btn pri" id="bFitApply" style="margin-top:10px">Apply to matching stations</button>`;
+  msg('timeMsg', 'mut', 'Min and max are the 5th and 95th percentiles; typical is solved so the fitted average matches your data.' + (thin ? ` ${thin} station${thin > 1 ? 's have' : ' has'} fewer than 10 samples, so treat those fits as rough.` : ''));
+  $('bFitApply').onclick = () => {
+    const hits = FIT.filter(f => f.match); if (!hits.length) return msg('timeMsg', 'err', 'No station names match the current line.');
+    change(p => hits.forEach(f => { p.stations[f.s].t = f.t; }), true);
+    msg('timeMsg', 'ok', `Updated times for ${hits.length} station${hits.length > 1 ? 's' : ''}.`);
+  };
+}
+const fitSafe = rows => { try { fitTimes(rows); } catch (e) { msg('timeMsg', 'err', e.message); } };
+wireDrop('dropTime', 'fTime', fitSafe, 'timeMsg');
+$('bFitPaste').onclick = () => fitSafe(parseCSV($('tTime').value));
+
+function validate(vals) {
+  const R = S.run;
+  if (!R) { $('valOut').innerHTML = '<p class="mut">Wait for the simulation to finish.</p>'; return; }
+  if (!vals.length) { $('valOut').innerHTML = '<p class="err">Enter at least one monthly total.</p>'; return; }
+  const pool = S.learn ? R.last : (R.res.months.length > 1 ? R.res.months.slice(1) : R.res.months).flat(), med = q(pool, .5), lo = q(pool, .1), hi = q(pool, .9), am = mean(vals);
+  const err = (med - am) / am * 100, inside = vals.filter(v => v >= lo && v <= hi).length, bn = Object.keys(R.p.stations)[R.bn];
+  const verdict = Math.abs(err) < 5 ? ['ok', 'The model matches your history. You can use it to test changes.'] : Math.abs(err) < 15 ? ['mut', `Close. Check times and breakdowns at ${bn} before relying on it.`] : ['err', `The model is off. Recheck times, yields and crew counts, starting at the bottleneck, ${bn}.`];
+  $('valOut').innerHTML = `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:4px"><div><span class="mut" style="font-size:13px">Your average</span><br><b class="num" style="font-size:22px;font-weight:500">${fmt(am)}</b></div><div><span class="mut" style="font-size:13px">Model median</span><br><b class="num" style="font-size:22px;font-weight:500">${fmt(med)}</b></div><div><span class="mut" style="font-size:13px">Difference</span><br><b class="num" style="font-size:22px;font-weight:500">${err > 0 ? '+' : ''}${err.toFixed(1)}%</b></div></div><p style="font-size:14px;margin-top:8px">${inside} of ${vals.length} months fall inside the model's 10th to 90th percentile range (${fmt(lo)} to ${fmt(hi)}).</p><p class="${verdict[0]}" style="font-size:14px;margin-top:4px">${esc(verdict[1])}</p>`;
+}
+const actualsFromRows = rows => rows.map(r => numv([...r].reverse().find(c => Number.isFinite(parseFloat(String(c).replace(/[$,]/g, '')))))).filter(v => v != null && v > 0);
+wireDrop('dropAct', 'fAct', rows => { const v = actualsFromRows(rows); $('tAct').value = v.join(', '); validate(v); }, 'valOut');
+$('bVal').onclick = () => validate($('tAct').value.split(/[\s,;]+/).map(x => numv(x)).filter(v => v != null && v > 0));
+
+$('bJson').onclick = () => {
+  try {
+    const p = JSON.parse($('tJson').value); ENG.compile(p);
+    if (S.key === 'custom' || JSON.stringify(Object.keys(p.stations)) !== JSON.stringify(Object.keys(S.base.stations))) { S.custom = p; loadLine('custom'); }
+    else change(x => { Object.keys(x).forEach(k => delete x[k]); Object.assign(x, p); }, true);
+    msg('jsonMsg', 'ok', 'Applied.');
+  } catch (e) { msg('jsonMsg', 'err', e.message); }
+};
+$('bJsonCopy').onclick = () => copy($('tJson').value, $('bJsonCopy'));
+
+async function runVerify() {
+  const p = { hours_per_day: 16, days_per_month: 21, wip_cap: 10, target_per_month: 1680, stations: { 'Station 1': { n: 1, t: [10, 10, 10] }, 'Station 2': { n: 1, t: [12, 12, 12] }, 'Station 3': { n: 1, t: [8, 8, 8] } }, routing: ['Station 1', 'Station 2', 'Station 3'] };
+  const p2 = clone(p); p2.stations['Station 3'].yield = 0.8; p2.stations['Station 3'].on_fail = 'Station 2';
+  const cases = [['Three stations, fixed times. Bottleneck 12 min, so 960 ÷ 12 × 21 days', p, 1680], ['Same line, 80% yield at station 3, failures redone at station 2. Load 12 + 12 × 0.25 = 15 min', p2, 1344]];
+  let html = '';
+  for (const [label, c, hand] of cases) {
+    try {
+      const r = await verRun.run(c, { months: 1, reps: 6, dual: false, learn: false, warm: 2 });
+      const m = mean(r.months[0]), d = (m - hand) / hand * 100;
+      html += `<div class="chk"><span>${label}</span><span class="num" style="text-align:right">${fmt(m)} <span class="mut">vs ${fmt(hand)}</span><br><span style="color:${Math.abs(d) < 1 ? 'var(--acc)' : 'var(--hot)'};font-size:14px">${Math.abs(d) < 0.05 ? 'exact' : (d > 0 ? '+' : '') + d.toFixed(1) + '%'}</span></span></div>`;
+      $('verify').innerHTML = html;
+    } catch (e) { $('verify').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; }
+  }
+}
+
+$('navlinks').innerHTML = [CONFIG.github && `<a href="${esc(CONFIG.github)}">Code</a>`].filter(Boolean).join('');
+$('foot').innerHTML = (CONFIG.author ? 'Built by ' + esc(CONFIG.author) + ' · ' : '') + (CONFIG.email ? `Contact: <a href="mailto:${esc(CONFIG.email)}">${esc(CONFIG.email)}</a> · ` : '') + 'Illustrative sample data, no proprietary or export-controlled information';
+
+function start(d) {
+  setMode(MODE);
+  let st = d && d.p ? d : null;
+  if (!st) { try { st = JSON.parse(localStorage.getItem('ratelab-v2') || 'null'); } catch (e) { st = null; } }
+  if (st && st.p) {
+    try {
+      ENG.compile(st.p); S.custom = st.custom || null; S.learn = !!st.learn; S.saved = st.saved || {}; S.p = clone(st.p);
+      const L = lines(), key = L[st.key] ? st.key : 'uas';
+      if (SAMPLES[key] && st.fp !== SAMPLE_FP[key]) throw new Error('sample changed');
+      if (JSON.stringify(Object.keys(L[key].stations)) === JSON.stringify(Object.keys(st.p.stations))) { loadLine(key, true); runVerify(); return; }
+    } catch (e) {}
+  }
+  S.learn = false; S.saved = (st && st.saved) || {}; loadLine('uas'); runVerify();
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? null);
+}
+
+</script>
+</body>
+</html>
