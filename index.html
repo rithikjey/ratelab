@@ -1566,7 +1566,7 @@ async function runVerify() {
   }
 }
 
-$('navlinks').innerHTML = [CONFIG.github && `<a href="${esc(CONFIG.github)}">Code</a>`].filter(Boolean).join('');
+$('navlinks').innerHTML = [`<a href="https://rithikjey.github.io/">Portfolio</a>`, CONFIG.github && `<a href="${esc(CONFIG.github)}">Code</a>`].filter(Boolean).join('');
 $('foot').innerHTML = (CONFIG.author ? 'Built by ' + esc(CONFIG.author) + ' · ' : '') + (CONFIG.email ? `Contact: <a href="mailto:${esc(CONFIG.email)}">${esc(CONFIG.email)}</a> · ` : '') + 'Illustrative sample data, no proprietary or export-controlled information';
 
 function start(d) {
